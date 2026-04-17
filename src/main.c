@@ -17,10 +17,17 @@ static void render_tetris(tetris *t) {
   CHECK_NULL(t->m, return);
 
   for (int16_t i = 0; i < t->row; i++) {
+    element *tetris_row = *(t->m->m + i);
     for (int16_t j = 0; j < t->col; j++) {
+      element tetris = *(tetris_row + j);
       DrawRectangleLines(tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
                          tetris_start_y + (TETRIS_BLOCK_HEIGHT * i),
                          TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, WHITE);
+      if (tetris.occupied) {
+        DrawRectangle(tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
+                      tetris_start_y + (TETRIS_BLOCK_HEIGHT * i),
+                      TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, WHITE);
+      }
     }
   }
 }
@@ -52,7 +59,7 @@ int main(int argc, char **argv) {
   }
   tetris_add_block(t);
 
-  InitWindow(600, 700, "Tetris");
+  InitWindow(600, 500, "Tetris");
   SetTargetFPS(30);
   while (!WindowShouldClose()) {
     if (IsKeyPressed(KEY_LEFT)) {
@@ -61,8 +68,12 @@ int main(int argc, char **argv) {
     if (IsKeyPressed(KEY_RIGHT)) {
       tetris_block_move_right(t);
     }
-    if (IsKeyDown(KEY_DOWN)) {
+    if (IsKeyPressed(KEY_DOWN)) {
       tetris_block_move_down(t);
+    }
+    if (IsKeyPressed(KEY_ENTER)) {
+      tetris_block_apply_to_grid(t);
+      tetris_add_block(t);
     }
 
     BeginDrawing();

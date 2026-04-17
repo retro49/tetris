@@ -78,6 +78,10 @@ void tetris_free(tetris *t) {
   free(t);
 }
 
+/// XXX: Looks like a trash but it works... Plus I am gonna need verification
+/// for adjusting the current state of the tetris, error and append is not
+/// good enough even if there are multiple other variables of state I am not
+/// using them for some reason.
 tetris_state tetris_add_block(tetris *t) {
   CHECK_NULL(t, return TETRIS_STATE_ERROR);
   // now right here is where we add the blocks
@@ -90,26 +94,57 @@ tetris_state tetris_add_block(tetris *t) {
 
   // for now lets assume the random pick is 0
   // since it is the only map we have
-  int16_t random_pick = 0;
+  int16_t random_pick = 1;
+  bool **tmp_map = NULL;
   // step 1 adding the random block
   if (t->block.mat != NULL)
     matrix2d_free(t->block.mat);
 
-  matrix2d *random_matrix = matrix2d_new_from_map(
-      (bool **)DEFAULT_TETRIS_MAP[random_pick].map,
-      TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW, TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
+  tmp_map = malloc(sizeof(bool *) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW);
+  if (tmp_map == NULL) {
+    return TETRIS_STATE_ERROR;
+  }
+
+  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+    *(tmp_map + i) = malloc(sizeof(bool) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
+    if (*(tmp_map + i) == NULL) {
+      // I know, inner loop with shadow iterator... crazy stuff.
+      for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+        if (*(tmp_map + i) != NULL)
+          free(*(tmp_map + i));
+      }
+      return TETRIS_STATE_ERROR;
+    }
+  }
+
+  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+    bool *tmp_map_row = *(tmp_map + i);
+    for (int16_t j = 0; j < TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL; j++) {
+      *(tmp_map_row + j) = DEFAULT_TETRIS_MAP[random_pick].map[i][j];
+    }
+  }
+
+  matrix2d *random_matrix =
+      matrix2d_new_from_map(tmp_map, TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW,
+                            TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
   if (random_matrix == NULL) {
     return TETRIS_STATE_ERROR;
   }
-  // adjust the current x and y axis for the block in the tetris
-  // of course y is going to be 0
-  // set x to be the center
+
   t->block.y = 0;
   t->block.x = (t->col - random_matrix->col) / 2;
   t->block.mat = random_matrix;
+
+  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+    if (*(tmp_map + i) != NULL)
+      free(*(tmp_map + i));
+  }
+  free(tmp_map);
+
   return TETRIS_STATE_BLOCK_APPENDED;
 }
 
+/// FIXME: Well this aint working defintely.
 bool tetris_state_block_can_slide_down(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
@@ -117,14 +152,27 @@ bool tetris_state_block_can_slide_down(tetris *t) {
 
   for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
+
     for (int16_t j = 0; j < t->block.mat->col; j++) {
       element block_col = *(block_row + j);
+
       if (block_col.occupied) {
-        int16_t ty = i + t->block.y + 1;
         int16_t tx = j + t->block.x;
-        element tetris_element = *(*(t->m->m + ty) + tx);
-        if (ty >= t->row || tetris_element.occupied)
+        int16_t ty = i + t->block.y + 1;
+
+        if (ty >= t->row)
           return false;
+        // element *tetris_row = *(t->m->m + (i + t->block.y));
+        // element tetris_element = *(tetris_row + j + t->block.x);
+
+        element *tetris_row = *(t->m->m + ty);
+        element tetris_element = *(tetris_row + tx);
+        if (tetris_element.occupied)
+          return false;
+
+        // element tetris_element = *(*(t->m->m + ty) + tx);
+        // if (tetris_element.occupied)
+        //   return false;
       }
     }
   }
@@ -137,19 +185,19 @@ bool tetris_state_block_can_slide_side_left(tetris *t) {
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
   // for each row get the first
-  for (int16_t i = 0; i < t->row; i++) {
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
     element block_element = {0};
     int16_t x = 0;
 
-    for (int16_t j = 0; j < t->col; j++) {
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
       block_element = *(block_row + j);
       if (block_element.occupied)
         goto collision_check_left;
     }
   collision_check_left:
     x = (block_element.col + t->block.x) - 1;
-    if (x <= 0)
+    if (x < 0)
       return false;
     element *grid_row = *(t->m->m + i);
     if ((grid_row + x)->occupied)
@@ -165,12 +213,12 @@ bool tetris_state_block_can_slide_side_right(tetris *t) {
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
 
-  for (int16_t i = 0; i < t->row; i++) {
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
     element *grid_row = *(t->m->m + i);
 
     int16_t col_max = 0;
-    for (int16_t j = 0; j < t->col; j++) {
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
       element block_element = *(block_row + j);
       if (block_element.occupied) {
         if (col_max < j)
@@ -190,15 +238,16 @@ bool tetris_state_block_can_slide_side_right(tetris *t) {
   return true;
 }
 
+/// TODO: not finished with the tetris grid x and y axis
 bool tetris_state_block_intercept_grid(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
 
-  for (int16_t i = 0; i < t->row; i++) {
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
     element *grid_row = *(t->m->m + i);
-    for (int16_t j = 0; j < t->col; j++) {
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
       element block_element = *(block_row + j);
       element grid_element = *(grid_row + j);
       if (block_element.occupied && grid_element.occupied)
@@ -206,4 +255,53 @@ bool tetris_state_block_intercept_grid(tetris *t) {
     }
   }
   return false;
+}
+
+bool tetris_block_move_left(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+
+  if (!tetris_state_block_can_slide_side_left(t))
+    return false;
+  t->block.x -= 1;
+  return true;
+}
+
+bool tetris_block_move_right(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+  if (!tetris_state_block_can_slide_side_right(t))
+    return false;
+  t->block.x += 1;
+  return true;
+}
+
+bool tetris_block_move_down(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+  if (!tetris_state_block_can_slide_down(t))
+    return false;
+  t->block.y += 1;
+  return true;
+}
+
+bool tetris_block_apply_to_grid(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *block_row = *(t->block.mat->m + i);
+    element *grid_row = *(t->m->m + i + t->block.y);
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      element block_element = *(block_row + j);
+      if (block_element.occupied) {
+        (grid_row + j + t->block.x)->occupied = true;
+      }
+    }
+  }
+  return true;
 }

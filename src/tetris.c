@@ -1,6 +1,7 @@
 #include "tetris.h"
 #include "matrix2d.h"
 #include "safety.h"
+#include <stdbool.h>
 #include <stdlib.h>
 #include <time.h>
 
@@ -11,7 +12,7 @@ int random_value(int min, int max) {
   for (int n = 0; n != 20; ++n) {
     int x = max + 1;
     while (x > max)
-      x = min + rand() / ((RAND_MAX + 1u) / max); // Note: 1+rand()%6 is biased
+      x = min + rand() / ((RAND_MAX + 1u) / max);
   }
   return value;
 }
@@ -184,24 +185,30 @@ bool tetris_state_block_can_slide_side_left(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
-  // for each row get the first
+
   for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
-    element block_element = {0};
-    int16_t x = 0;
-
+    // the first occupied element of the block
+    int16_t block_x = 0;
+    bool shouldCheck = false;
     for (int16_t j = 0; j < t->block.mat->col; j++) {
-      block_element = *(block_row + j);
-      if (block_element.occupied)
-        goto collision_check_left;
+      if ((block_row + j)->occupied) {
+        shouldCheck = true;
+        block_x = j;
+        goto __collision_check_left;
+      }
     }
-  collision_check_left:
-    x = (block_element.col + t->block.x) - 1;
-    if (x < 0)
+  __collision_check_left:
+    // we have the entire x axis of the occupied block in the grid
+    block_x = block_x + t->block.x;
+    if (block_x <= 0)
       return false;
-    element *grid_row = *(t->m->m + i);
-    if ((grid_row + x)->occupied)
-      return false;
+    if (shouldCheck) {
+      element *grid_row = *(t->m->m + i + t->block.y);
+      element grid_element = *(grid_row + (block_x - 1));
+      if (grid_element.occupied)
+        return false;
+    }
   }
 
   return true;
@@ -212,27 +219,25 @@ bool tetris_state_block_can_slide_side_right(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
-
   for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
-    element *grid_row = *(t->m->m + i);
-
-    int16_t col_max = 0;
+    int16_t max_col = 0;
+    bool shouldCheck = false;
     for (int16_t j = 0; j < t->block.mat->col; j++) {
-      element block_element = *(block_row + j);
-      if (block_element.occupied) {
-        if (col_max < j)
-          col_max = j;
+      if ((block_row + j)->occupied) {
+        shouldCheck = true;
+        if (max_col < j)
+          max_col = j;
       }
     }
-
-    col_max = col_max + t->block.x + 1;
-
-    if (col_max >= t->col)
+    if (max_col + 1 + t->block.x >= t->col)
       return false;
-
-    if ((grid_row + col_max)->occupied)
-      return false;
+    if (shouldCheck) {
+      element *grid_row = *(t->m->m + i + t->block.y);
+      element grid_element = *(grid_row + (t->block.x + max_col + 1));
+      if (grid_element.occupied)
+        return false;
+    }
   }
 
   return true;

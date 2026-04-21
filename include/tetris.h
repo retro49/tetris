@@ -52,10 +52,8 @@ bool tetris_block_move_right(tetris *);
 bool tetris_block_move_down(tetris *);
 bool tetris_block_apply_to_grid(tetris *);
 
-// bool tetris_state_block_clear_current(tetris *);
-// bool tetris_state_block_apply_current();
-// bool tetris_state_block_slide_down();
-// tetris_state tetris_new_block();
+bool tetris_clear_full_row(tetris *);
+bool tetris_order_rows(tetris *);
 
 // bool teris_save_state();
 // void tetris_free(tetris *);

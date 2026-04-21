@@ -62,19 +62,22 @@ int main(int argc, char **argv) {
   InitWindow(600, 500, "Tetris");
   SetTargetFPS(30);
   while (!WindowShouldClose()) {
-    if (IsKeyPressed(KEY_LEFT)) {
+    if (IsKeyDown(KEY_LEFT)) {
       tetris_block_move_left(t);
     }
-    if (IsKeyPressed(KEY_RIGHT)) {
+    if (IsKeyDown(KEY_RIGHT)) {
       tetris_block_move_right(t);
     }
-    if (IsKeyPressed(KEY_DOWN)) {
+    if (IsKeyDown(KEY_DOWN)) {
       tetris_block_move_down(t);
     }
     if (IsKeyPressed(KEY_ENTER)) {
       tetris_block_apply_to_grid(t);
       tetris_add_block(t);
     }
+
+    tetris_clear_full_row(t);
+    tetris_order_rows(t);
 
     BeginDrawing();
     ClearBackground(BLACK);

@@ -95,7 +95,7 @@ tetris_state tetris_add_block(tetris *t) {
 
   // for now lets assume the random pick is 0
   // since it is the only map we have
-  int16_t random_pick = 1;
+  int16_t random_pick = 0;
   bool **tmp_map = NULL;
   // step 1 adding the random block
   if (t->block.mat != NULL)
@@ -145,7 +145,6 @@ tetris_state tetris_add_block(tetris *t) {
   return TETRIS_STATE_BLOCK_APPENDED;
 }
 
-/// FIXME: Well this aint working defintely.
 bool tetris_state_block_can_slide_down(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
@@ -163,17 +162,11 @@ bool tetris_state_block_can_slide_down(tetris *t) {
 
         if (ty >= t->row)
           return false;
-        // element *tetris_row = *(t->m->m + (i + t->block.y));
-        // element tetris_element = *(tetris_row + j + t->block.x);
 
         element *tetris_row = *(t->m->m + ty);
         element tetris_element = *(tetris_row + tx);
         if (tetris_element.occupied)
           return false;
-
-        // element tetris_element = *(*(t->m->m + ty) + tx);
-        // if (tetris_element.occupied)
-        //   return false;
       }
     }
   }
@@ -307,6 +300,84 @@ bool tetris_block_apply_to_grid(tetris *t) {
         (grid_row + j + t->block.x)->occupied = true;
       }
     }
+  }
+  return true;
+}
+
+static bool tetris_row_is_full(const element *row, int16_t len) {
+  bool is_full = true;
+  for (int16_t i = 0; i < len; i++)
+    is_full = is_full && (row + i)->occupied;
+
+  return is_full;
+}
+
+static bool tetris_row_is_empty(const element *row, int16_t len) {
+  for (int16_t i = 0; i < len; i++) {
+    if ((row + i)->occupied)
+      return false;
+  }
+  return true;
+}
+
+static bool tetris_row_has_element(const element *row, int16_t len) {
+  for (int16_t i = 0; i < len; i++) {
+    if ((row + i)->occupied)
+      return true;
+  }
+  return false;
+}
+
+bool tetris_clear_full_row(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+  for (int16_t i = 0; i < t->row; i++) {
+    element *grid_row = *(t->m->m + i);
+    bool is_full = tetris_row_is_full(grid_row, t->col);
+    if (tetris_row_is_full(grid_row, t->col)) {
+      for (int16_t j = 0; j < t->col; j++) {
+        (grid_row + j)->occupied = false;
+      }
+    }
+  }
+  return true;
+}
+
+// rearrenges the whole tetris matrix
+bool tetris_order_rows(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+
+  int16_t i = t->row - 1;
+  while (i >= 0) {
+    element *grid_row = *(t->m->m + i);
+    if (tetris_row_is_empty(grid_row, t->col)) {
+      i -= 1;
+      continue;
+    }
+
+    int16_t dest = i + 1;
+
+    bool found = false;
+    while (dest < t->row) {
+      if (tetris_row_has_element(*(t->m->m + dest), t->col)) {
+        found = true;
+        break;
+      }
+      dest += 1;
+    }
+    if (found && (dest - 1) > i) {
+      dest -= 1;
+      element *dest_row = *(t->m->m + dest);
+      for (int16_t j = 0; j < t->col; j++) {
+        (dest_row + j)->occupied = (grid_row + j)->occupied;
+        (grid_row + j)->occupied = false;
+      }
+    }
+
+    i -= 1;
   }
   return true;
 }

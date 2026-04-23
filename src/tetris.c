@@ -296,6 +296,23 @@ bool tetris_state_block_can_slide_side_left(tetris *t) {
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
 
+  int16_t min_block_x = t->block.mat->col;
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *block_row = *(t->block.mat->m + i);
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      if ((block_row + j)->occupied) {
+        if (min_block_x > j) {
+          min_block_x = j;
+          break;
+        }
+      }
+    }
+  }
+  min_block_x += t->block.x;
+  if (min_block_x <= 0)
+    return false;
+
+  // well this is magic... who knew this could be useful.
   for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
     // the first occupied element of the block
@@ -311,8 +328,6 @@ bool tetris_state_block_can_slide_side_left(tetris *t) {
   __collision_check_left:
     // we have the entire x axis of the occupied block in the grid
     block_x = block_x + t->block.x;
-    if (block_x <= 0)
-      return false;
     if (shouldCheck) {
       element *grid_row = *(t->m->m + i + t->block.y);
       element grid_element = *(grid_row + (block_x - 1));
@@ -465,10 +480,12 @@ bool tetris_clear_full_row(tetris *t) {
   CHECK_NULL(t->block.mat, return false);
   for (int16_t i = 0; i < t->row; i++) {
     element *grid_row = *(t->m->m + i);
+    int32_t *color_row = *(t->color + i);
     bool is_full = tetris_row_is_full(grid_row, t->col);
     if (tetris_row_is_full(grid_row, t->col)) {
       for (int16_t j = 0; j < t->col; j++) {
         (grid_row + j)->occupied = false;
+        *(color_row + j) = 0;
       }
     }
   }
@@ -499,9 +516,13 @@ bool tetris_order_rows(tetris *t) {
     }
 
     if (last_y > i) {
+      int32_t *color_prev = *(t->color + i);
+      int32_t *color_new = *(t->color + last_y);
       for (int16_t j = 0; j < t->col; j++) {
         (*(t->m->m + last_y) + j)->occupied = (*(t->m->m + i) + j)->occupied;
         (*(t->m->m + i) + j)->occupied = false;
+        *(color_new + j) = *(color_prev + j);
+        *(color_prev + j) = 0;
       }
       // lets do everything again and again.
       i = t->row;

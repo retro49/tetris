@@ -20,9 +20,12 @@ static void render_tetris(tetris *t) {
     element *tetris_row = *(t->m->m + i);
     for (int16_t j = 0; j < t->col; j++) {
       element tetris = *(tetris_row + j);
-      DrawRectangleLines(tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
-                         tetris_start_y + (TETRIS_BLOCK_HEIGHT * i),
-                         TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, WHITE);
+      DrawRectangleGradientH(
+          tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
+          tetris_start_y + (TETRIS_BLOCK_HEIGHT * i), TETRIS_BLOCK_WIDTH,
+          TETRIS_BLOCK_HEIGHT,
+          (Color){.r = 0xaf, .g = 0x0f, .b = 0x0c, .a = 0x8f},
+          (Color){.r = 0x0f, .g = 0xaf, .b = 0x0c, .a = 0x8f});
 
       DrawRectangle(
           tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
@@ -34,11 +37,18 @@ static void render_tetris(tetris *t) {
               .b = (t->color[i][j] & COLOR_BIT_BLUE) >> COLOR_BIT_SHIFT_BLUE,
               .a = (t->color[i][j] & COLOR_BIT_ALPHA) >> COLOR_BIT_SHIFT_ALPHA,
           });
-      // if (tetris.occupied) {
-      //   DrawRectangle(tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
-      //                 tetris_start_y + (TETRIS_BLOCK_HEIGHT * i),
-      //                 TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, WHITE);
-      // }
+
+      if (tetris.occupied) {
+        DrawRectangleLines(tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
+                           tetris_start_y + (TETRIS_BLOCK_HEIGHT * i),
+                           TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT,
+                           (Color){.r = 0x1f, .g = 0x0f, .b = 0x0f, .a = 0xff});
+      } else {
+        DrawRectangleLines(tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
+                           tetris_start_y + (TETRIS_BLOCK_HEIGHT * i),
+                           TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT,
+                           (Color){.r = 0xff, .g = 0xff, .b = 0xff, .a = 0xff});
+      }
     }
   }
 }
@@ -58,14 +68,13 @@ static void render_block(tetris *t) {
                           (TETRIS_BLOCK_HEIGHT * i),
                       TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT,
                       tetris_get_color_with_code(t->block.kind));
-      } else {
-        // Color c = tetris_get_color_with_code(t->block.kind);
-        // c.a = 0x1f;
-        // DrawRectangle((tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
-        //                   (TETRIS_BLOCK_WIDTH * j),
-        //               (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
-        //                   (TETRIS_BLOCK_HEIGHT * i),
-        //               TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, c);
+
+        DrawRectangleLines(
+            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+                (TETRIS_BLOCK_WIDTH * j),
+            (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
+                (TETRIS_BLOCK_HEIGHT * i),
+            TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, BLACK);
       }
     }
   }

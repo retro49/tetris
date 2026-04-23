@@ -5,7 +5,6 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -485,10 +484,10 @@ bool tetris_order_rows(tetris *t) {
   int16_t i = t->row - 1;
   while (i >= 0) {
     element *grid_row = *(t->m->m + i);
-    // if (tetris_row_is_empty(grid_row, t->col)) {
-    //   i -= 1;
-    //   continue;
-    // }
+    if (tetris_row_is_empty(grid_row, t->col)) {
+      i -= 1;
+      continue;
+    }
     int16_t y = t->row - 1;
     int16_t last_y = i;
     while (y > i) {
@@ -504,6 +503,8 @@ bool tetris_order_rows(tetris *t) {
         (*(t->m->m + last_y) + j)->occupied = (*(t->m->m + i) + j)->occupied;
         (*(t->m->m + i) + j)->occupied = false;
       }
+      // lets do everything again and again.
+      i = t->row;
     }
     i -= 1;
   }

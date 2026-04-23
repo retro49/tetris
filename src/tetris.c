@@ -259,23 +259,6 @@ bool tetris_state_block_can_slide_side_left(tetris *t) {
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
 
-  int16_t min_block_x = t->block.mat->col;
-  for (int16_t i = 0; i < t->block.mat->row; i++) {
-    element *block_row = *(t->block.mat->m + i);
-    for (int16_t j = 0; j < t->block.mat->col; j++) {
-      if ((block_row + j)->occupied) {
-        if (min_block_x > j) {
-          min_block_x = j;
-          break;
-        }
-      }
-    }
-  }
-  min_block_x += t->block.x;
-  if (min_block_x <= 0)
-    return false;
-
-  // well this is magic... who knew this could be useful.
   for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
     // the first occupied element of the block
@@ -291,6 +274,8 @@ bool tetris_state_block_can_slide_side_left(tetris *t) {
   __collision_check_left:
     // we have the entire x axis of the occupied block in the grid
     block_x = block_x + t->block.x;
+    if (block_x <= 0)
+      return false;
     if (shouldCheck) {
       element *grid_row = *(t->m->m + i + t->block.y);
       element grid_element = *(grid_row + (block_x - 1));
@@ -448,10 +433,10 @@ bool tetris_order_rows(tetris *t) {
   int16_t i = t->row - 1;
   while (i >= 0) {
     element *grid_row = *(t->m->m + i);
-    if (tetris_row_is_empty(grid_row, t->col)) {
-      i -= 1;
-      continue;
-    }
+    // if (tetris_row_is_empty(grid_row, t->col)) {
+    //   i -= 1;
+    //   continue;
+    // }
     int16_t y = t->row - 1;
     int16_t last_y = i;
     while (y > i) {
@@ -467,8 +452,6 @@ bool tetris_order_rows(tetris *t) {
         (*(t->m->m + last_y) + j)->occupied = (*(t->m->m + i) + j)->occupied;
         (*(t->m->m + i) + j)->occupied = false;
       }
-      // lets do everything again and again.
-      i = t->row;
     }
     i -= 1;
   }

@@ -4,6 +4,8 @@
 #include "util.h"
 
 #include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -93,50 +95,85 @@ static struct tetris_block_map {
 tetris *tetris_new(int16_t r, int16_t c) {
   tetris *t = NULL;
   matrix2d *m = NULL;
+  bool **rotation_matrix = NULL;
+  int32_t **color = NULL;
 
   t = (tetris *)malloc(sizeof(tetris));
   if (t == NULL)
     return NULL;
+
   t->state = TETRIS_STATE_EMPTY;
   t->row = r;
   t->col = c;
-  t->rotation_matrix =
-      malloc(sizeof(bool *) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW);
-  if (t->rotation_matrix == NULL) {
-    free(t);
-    return NULL;
-  }
-  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
-    *(t->rotation_matrix + i) =
-        malloc(sizeof(bool) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
 
-    if (*(t->rotation_matrix + i) == NULL) {
-      for (int16_t x = 0; x < i; x++) {
-        if (*(t->rotation_matrix + x) != NULL) {
-          free(*(t->rotation_matrix + x));
-        }
-      }
-      free(t->rotation_matrix);
-      free(t);
-      return NULL;
+  rotation_matrix =
+      (bool **)malloc(sizeof(bool *) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW);
+  if (rotation_matrix == NULL) {
+    goto __failure;
+  }
+
+  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+    *(rotation_matrix + i) =
+        (bool *)malloc(sizeof(bool) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
+
+    if (*(rotation_matrix + i) == NULL) {
+      goto __failure;
     }
 
-    memset(*(t->rotation_matrix + i), 0,
+    memset(*(rotation_matrix + i), 0,
            sizeof(bool) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
   }
+
+  t->rotation_matrix = rotation_matrix;
 
   t->block.x = 0;
   t->block.y = 0;
   t->block.mat = NULL;
 
   m = matrix2d_new(r, c);
-  CHECK_NULL(m, {
-    free(t);
-    return NULL;
-  });
+  if (m == NULL)
+    goto __failure;
 
   t->m = m;
+
+  color = (int32_t **)malloc(sizeof(int32_t *) * r);
+  if (color == NULL)
+    goto __failure;
+
+  for (int32_t i = 0; i < r; i++) {
+    int32_t *row = (int32_t *)malloc(sizeof(int32_t) * c);
+    if (row == NULL)
+      goto __failure;
+    memset(row, 0, sizeof(int32_t) * c);
+    *(color + i) = row;
+  }
+
+  t->color = color;
+
   return t;
+__failure:
+  if (m != NULL)
+    matrix2d_free(m);
+  if (rotation_matrix != NULL) {
+    for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+      if (*(rotation_matrix + i) != NULL) {
+        free(*(rotation_matrix + i));
+      }
+    }
+    free(rotation_matrix);
+  }
+  if (color != NULL) {
+    for (int32_t i = 0; i < r; i++) {
+      int32_t *row = *(color + i);
+      if (row != NULL)
+        free(row);
+    }
+    free(color);
+  }
+
+  if (t != NULL)
+    free(t);
+  return NULL;
 }
 
 void tetris_free(tetris *t) {
@@ -147,6 +184,7 @@ void tetris_free(tetris *t) {
   if (t->block.mat != NULL) {
     matrix2d_free(t->block.mat);
   }
+
   if (t->rotation_matrix != NULL) {
     for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
       if (*(t->rotation_matrix + i) != NULL) {
@@ -366,18 +404,32 @@ bool tetris_block_move_down(tetris *t) {
   return true;
 }
 
+static int32_t raylib_color_to_integer(Color c) {
+  int32_t color = 0;
+  color |= c.r;
+  color <<= COLOR_BIT_SHIFT_BLUE;
+  color |= c.g;
+  color <<= COLOR_BIT_SHIFT_BLUE;
+  color |= c.b;
+  color <<= COLOR_BIT_SHIFT_BLUE;
+  color |= c.a;
+  return color;
+}
 bool tetris_block_apply_to_grid(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
 
+  Color block_color = tetris_get_color_with_code(t->block.kind);
   for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
     element *grid_row = *(t->m->m + i + t->block.y);
+    int32_t *color_row = *(t->color + i + t->block.y);
     for (int16_t j = 0; j < t->block.mat->col; j++) {
       element block_element = *(block_row + j);
       if (block_element.occupied) {
         (grid_row + j + t->block.x)->occupied = true;
+        *(color_row + j + t->block.x) = raylib_color_to_integer(block_color);
       }
     }
   }
@@ -499,4 +551,23 @@ bool tetris_rotate_block_clockwise(tetris *t) {
   }
 
   return true;
+}
+
+Color tetris_get_color_with_code(tetris_block_kind kind) {
+  switch (kind) {
+  case TETRIS_BLOCK_KIND_O:
+    return RED;
+  case TETRIS_BLOCK_KIND_W:
+    return GREEN;
+  case TETRIS_BLOCK_KIND_S:
+    return YELLOW;
+  case TETRIS_BLOCK_KIND_I:
+    return BLUE;
+  case TETRIS_BLOCK_KIND_LL:
+    return ORANGE;
+  case TETRIS_BLOCK_KIND_L:
+    return VIOLET;
+  case TETRIS_BLOCK_KIND_Z:
+    return GRAY;
+  }
 }

@@ -1,7 +1,21 @@
 #ifndef __TETRIS_H
 #define __TETRIS_H
 
+#include <raylib.h>
 #include "matrix2d.h"
+#include <stdint.h>
+
+#define COLOR_BIT_RED   0xff000000
+#define COLOR_BIT_GREEN 0x00ff0000
+#define COLOR_BIT_BLUE  0x0000ff00
+#define COLOR_BIT_ALPHA 0x000000ff
+
+#define COLOR_BIT_SHIFT_RED   0x18
+#define COLOR_BIT_SHIFT_GREEN 0x10
+#define COLOR_BIT_SHIFT_BLUE  0x08
+#define COLOR_BIT_SHIFT_ALPHA 0x00
+
+
 
 typedef enum tetris_block_kind {
   TETRIS_BLOCK_KIND_O,
@@ -22,14 +36,15 @@ typedef enum tetris_state {
   TETRIS_STATE_SLIDING,
 } tetris_state;
 
+Color tetris_get_color_with_code(tetris_block_kind kind);
+
+
 typedef struct tetris {
   matrix2d *m;
   /// the amount of rows for the matrix
   int16_t row;
   /// the amount of columns for the matrix
   int16_t col;
-  /// rotation matrix for the block
-  bool **rotation_matrix;
 
   /// the blocks status that is currently running
   struct {
@@ -40,6 +55,11 @@ typedef struct tetris {
   } block;
 
   tetris_state state;
+
+  /// rotation matrix for the block
+  bool **rotation_matrix;
+  /// color for the tetris
+  int32_t **color;
 
 } tetris;
 

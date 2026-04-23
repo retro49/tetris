@@ -32,6 +32,25 @@ static void render_tetris(tetris *t) {
   }
 }
 
+static Color tetris_get_color_with_code(tetris_block_kind kind) {
+  switch (kind) {
+  case TETRIS_BLOCK_KIND_O:
+    return RED;
+  case TETRIS_BLOCK_KIND_W:
+    return GREEN;
+  case TETRIS_BLOCK_KIND_S:
+    return YELLOW;
+  case TETRIS_BLOCK_KIND_I:
+    return BLUE;
+  case TETRIS_BLOCK_KIND_LL:
+    return ORANGE;
+  case TETRIS_BLOCK_KIND_L:
+    return VIOLET;
+  case TETRIS_BLOCK_KIND_Z:
+    return GRAY;
+  }
+}
+
 static void render_block(tetris *t) {
   CHECK_NULL(t, return);
   CHECK_NULL(t->m, return);
@@ -45,13 +64,28 @@ static void render_block(tetris *t) {
                           (TETRIS_BLOCK_WIDTH * j),
                       (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
                           (TETRIS_BLOCK_HEIGHT * i),
-                      TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, BLUE);
+                      TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT,
+                      tetris_get_color_with_code(t->block.kind));
+      } else {
+        Color c = tetris_get_color_with_code(t->block.kind);
+        c.a = 0x4f;
+        DrawRectangle((tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+                          (TETRIS_BLOCK_WIDTH * j),
+                      (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
+                          (TETRIS_BLOCK_HEIGHT * i),
+                      TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, c);
       }
     }
   }
 }
 
+#include <stdlib.h>
+#include <time.h>
+
 int main(int argc, char **argv) {
+  // init the random generator
+  srand((unsigned int)time(NULL));
+
   tetris *t = tetris_new(20, 10);
   if (t == NULL) {
     printf("[+] unable to create tetris game");
@@ -71,13 +105,16 @@ int main(int argc, char **argv) {
     if (IsKeyDown(KEY_DOWN)) {
       tetris_block_move_down(t);
     }
-    if (IsKeyPressed(KEY_ENTER)) {
-      tetris_block_apply_to_grid(t);
-      tetris_add_block(t);
+    if (IsKeyPressed(KEY_UP)) {
+      tetris_rotate_block_clockwise(t);
     }
 
-    tetris_clear_full_row(t);
-    tetris_order_rows(t);
+    if (IsKeyPressed(KEY_ENTER)) {
+      tetris_block_apply_to_grid(t);
+      tetris_clear_full_row(t);
+      tetris_order_rows(t);
+      tetris_add_block(t);
+    }
 
     BeginDrawing();
     ClearBackground(BLACK);

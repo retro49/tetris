@@ -1,31 +1,24 @@
 #include "tetris.h"
 #include "matrix2d.h"
 #include "safety.h"
+#include "util.h"
+
 #include <stdbool.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
-
-int random_value(int min, int max) {
-  int value = 0;
-  srand(time(NULL));
-  value = rand();
-  for (int n = 0; n != 20; ++n) {
-    int x = max + 1;
-    while (x > max)
-      x = min + rand() / ((RAND_MAX + 1u) / max);
-  }
-  return value;
-}
 
 #define TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW 4
 #define TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL 4
 
-struct tetris_block_map {
+static struct tetris_block_map {
+  tetris_block_kind kind;
   bool map[TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW]
           [TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL];
   /// other fields can be declared here
 } DEFAULT_TETRIS_MAP[] = {
     {
+        .kind = TETRIS_BLOCK_KIND_O,
         .map =
             {
                 {true, true, false, false},
@@ -35,10 +28,62 @@ struct tetris_block_map {
             },
     },
     {
+        .kind = TETRIS_BLOCK_KIND_W,
         .map =
             {
                 {false, true, false, false},
                 {true, true, true, false},
+                {false, false, false, false},
+                {false, false, false, false},
+            },
+    },
+    {
+        .kind = TETRIS_BLOCK_KIND_S,
+        .map =
+            {
+                {true, false, false, false},
+                {true, true, false, false},
+                {false, true, false, false},
+                {false, false, false, false},
+            },
+    },
+    {
+        .kind = TETRIS_BLOCK_KIND_I,
+        .map =
+            {
+                {true, false, false, false},
+                {true, false, false, false},
+                {true, false, false, false},
+                {true, false, false, false},
+            },
+    },
+    {
+        .kind = TETRIS_BLOCK_KIND_LL,
+        .map =
+            {
+                {false, false, true, false},
+                {true, true, true, false},
+                {false, false, false, false},
+                {false, false, false, false},
+            },
+    },
+    {
+        .kind = TETRIS_BLOCK_KIND_L,
+        .map =
+            {
+                {true, false, false, false},
+                {true, true, true, false},
+                {false, false, false, false},
+                {false, false, false, false},
+            },
+    },
+
+    {
+        .kind = TETRIS_BLOCK_KIND_Z,
+        .map =
+            {
+                {true, true, false, false},
+                {false, true, true, false},
                 {false, false, false, false},
                 {false, false, false, false},
             },
@@ -50,9 +95,35 @@ tetris *tetris_new(int16_t r, int16_t c) {
   matrix2d *m = NULL;
 
   t = (tetris *)malloc(sizeof(tetris));
+  if (t == NULL)
+    return NULL;
   t->state = TETRIS_STATE_EMPTY;
   t->row = r;
   t->col = c;
+  t->rotation_matrix =
+      malloc(sizeof(bool *) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW);
+  if (t->rotation_matrix == NULL) {
+    free(t);
+    return NULL;
+  }
+  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+    *(t->rotation_matrix + i) =
+        malloc(sizeof(bool) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
+
+    if (*(t->rotation_matrix + i) == NULL) {
+      for (int16_t x = 0; x < i; x++) {
+        if (*(t->rotation_matrix + x) != NULL) {
+          free(*(t->rotation_matrix + x));
+        }
+      }
+      free(t->rotation_matrix);
+      free(t);
+      return NULL;
+    }
+
+    memset(*(t->rotation_matrix + i), 0,
+           sizeof(bool) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
+  }
 
   t->block.x = 0;
   t->block.y = 0;
@@ -76,6 +147,14 @@ void tetris_free(tetris *t) {
   if (t->block.mat != NULL) {
     matrix2d_free(t->block.mat);
   }
+  if (t->rotation_matrix != NULL) {
+    for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+      if (*(t->rotation_matrix + i) != NULL) {
+        free(*(t->rotation_matrix + i));
+      }
+    }
+    free(t->rotation_matrix);
+  }
   free(t);
 }
 
@@ -95,7 +174,7 @@ tetris_state tetris_add_block(tetris *t) {
 
   // for now lets assume the random pick is 0
   // since it is the only map we have
-  int16_t random_pick = 0;
+  int16_t random_pick = random_value(0, 7);
   bool **tmp_map = NULL;
   // step 1 adding the random block
   if (t->block.mat != NULL)
@@ -135,6 +214,7 @@ tetris_state tetris_add_block(tetris *t) {
   t->block.y = 0;
   t->block.x = (t->col - random_matrix->col) / 2;
   t->block.mat = random_matrix;
+  t->block.kind = DEFAULT_TETRIS_MAP[random_pick].kind;
 
   for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
     if (*(tmp_map + i) != NULL)
@@ -353,31 +433,70 @@ bool tetris_order_rows(tetris *t) {
   int16_t i = t->row - 1;
   while (i >= 0) {
     element *grid_row = *(t->m->m + i);
-    if (tetris_row_is_empty(grid_row, t->col)) {
-      i -= 1;
-      continue;
-    }
-
-    int16_t dest = i + 1;
-
-    bool found = false;
-    while (dest < t->row) {
-      if (tetris_row_has_element(*(t->m->m + dest), t->col)) {
-        found = true;
-        break;
+    // if (tetris_row_is_empty(grid_row, t->col)) {
+    //   i -= 1;
+    //   continue;
+    // }
+    int16_t y = t->row - 1;
+    int16_t last_y = i;
+    while (y > i) {
+      element *check_row = *(t->m->m + y);
+      if (tetris_row_is_empty(check_row, t->col)) {
+        last_y = y;
       }
-      dest += 1;
+      y -= 1;
     }
-    if (found && (dest - 1) > i) {
-      dest -= 1;
-      element *dest_row = *(t->m->m + dest);
+
+    if (last_y > i) {
       for (int16_t j = 0; j < t->col; j++) {
-        (dest_row + j)->occupied = (grid_row + j)->occupied;
-        (grid_row + j)->occupied = false;
+        (*(t->m->m + last_y) + j)->occupied = (*(t->m->m + i) + j)->occupied;
+        (*(t->m->m + i) + j)->occupied = false;
       }
     }
-
     i -= 1;
   }
+  return true;
+}
+
+static bool tetris_block_rotation_matrix_zero(tetris *t) {
+  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+    if (*(t->rotation_matrix + i) == NULL)
+      return false;
+    memset(*(t->rotation_matrix + i), 0,
+           sizeof(bool) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
+  }
+  return true;
+}
+
+bool tetris_rotate_block_clockwise(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+
+  if (!tetris_block_rotation_matrix_zero(t)) {
+    return false;
+  }
+  if (!tetris_state_block_can_slide_side_left(t) ||
+      !tetris_state_block_can_slide_side_right(t))
+    return false;
+
+  // the tweak goes here...
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *block_row = *(t->block.mat->m + i);
+    int16_t col_dest = (t->block.mat->row - 1) - i;
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      t->rotation_matrix[j][col_dest] = block_row[j].occupied;
+      t->block.mat->m[i][j].occupied = false;
+    }
+  }
+
+  // now lets copy stuff again.
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *block_row = *(t->block.mat->m + i);
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      (block_row + j)->occupied = t->rotation_matrix[i][j];
+    }
+  }
+
   return true;
 }

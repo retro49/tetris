@@ -24,19 +24,28 @@ static void render_tetris(tetris *t) {
           tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
           tetris_start_y + (TETRIS_BLOCK_HEIGHT * i), TETRIS_BLOCK_WIDTH,
           TETRIS_BLOCK_HEIGHT,
-          (Color){.r = 0xaf, .g = 0x0f, .b = 0x0c, .a = 0x8f},
-          (Color){.r = 0x0f, .g = 0xaf, .b = 0x0c, .a = 0x8f});
+          (Color){.r = 0x1f, .g = 0x0f, .b = 0xac, .a = 0x5f},
+          (Color){.r = 0x0f, .g = 0xaf, .b = 0x0c, .a = 0x9f});
 
-      DrawRectangle(
+      Color grad_color = (Color){
+          .r = (t->color[i][j] & COLOR_BIT_RED) >> COLOR_BIT_SHIFT_RED,
+          .g = (t->color[i][j] & COLOR_BIT_GREEN) >> COLOR_BIT_SHIFT_GREEN,
+          .b = (t->color[i][j] & COLOR_BIT_BLUE) >> COLOR_BIT_SHIFT_BLUE,
+          .a = (t->color[i][j] & COLOR_BIT_ALPHA) >> COLOR_BIT_SHIFT_ALPHA,
+      };
+
+      DrawRectangleGradientH(
           tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
           tetris_start_y + (TETRIS_BLOCK_HEIGHT * i), TETRIS_BLOCK_WIDTH,
           TETRIS_BLOCK_HEIGHT,
-          (Color){
-              .r = (t->color[i][j] & COLOR_BIT_RED) >> COLOR_BIT_SHIFT_RED,
-              .g = (t->color[i][j] & COLOR_BIT_GREEN) >> COLOR_BIT_SHIFT_GREEN,
-              .b = (t->color[i][j] & COLOR_BIT_BLUE) >> COLOR_BIT_SHIFT_BLUE,
-              .a = (t->color[i][j] & COLOR_BIT_ALPHA) >> COLOR_BIT_SHIFT_ALPHA,
-          });
+          (Color){.r = grad_color.r,
+                  .g = grad_color.g,
+                  .b = grad_color.b,
+                  .a = grad_color.a},
+          (Color){.r = ((float)grad_color.r) * 0.3 + grad_color.r,
+                  .g = ((float)grad_color.g) * 0.3 + grad_color.g,
+                  .b = ((float)grad_color.b) * 0.3 + grad_color.b,
+                  .a = ((float)grad_color.a)});
 
       if (tetris.occupied) {
         DrawRectangleLines(tetris_start_x + (TETRIS_BLOCK_WIDTH * j),
@@ -58,16 +67,27 @@ static void render_block(tetris *t) {
   CHECK_NULL(t->m, return);
   CHECK_NULL(t->block.mat, return);
 
+  Color block_color = tetris_get_color_with_code(t->block.kind);
+  block_color.a = 0xaf;
+
   for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
     for (int16_t j = 0; j < t->block.mat->col; j++) {
       if ((block_row + j)->occupied) {
-        DrawRectangle((tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
-                          (TETRIS_BLOCK_WIDTH * j),
-                      (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
-                          (TETRIS_BLOCK_HEIGHT * i),
-                      TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT,
-                      tetris_get_color_with_code(t->block.kind));
+        DrawRectangleGradientH(
+            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+                (TETRIS_BLOCK_WIDTH * j),
+            (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
+                (TETRIS_BLOCK_HEIGHT * i),
+            TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT,
+            (Color){.r = block_color.r,
+                    .g = block_color.g,
+                    .b = block_color.b,
+                    .a = block_color.a},
+            (Color){.r = block_color.b,
+                    .g = block_color.r,
+                    .b = block_color.g,
+                    .a = block_color.a});
 
         DrawRectangleLines(
             (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
@@ -75,6 +95,13 @@ static void render_block(tetris *t) {
             (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
                 (TETRIS_BLOCK_HEIGHT * i),
             TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, BLACK);
+      } else {
+        DrawRectangleLines(
+            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+                (TETRIS_BLOCK_WIDTH * j),
+            (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
+                (TETRIS_BLOCK_HEIGHT * i),
+            TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, MAGENTA);
       }
     }
   }
@@ -107,7 +134,7 @@ int main(int argc, char **argv) {
       tetris_block_move_down(t);
     }
     if (IsKeyPressed(KEY_UP)) {
-      tetris_rotate_block_clockwise(t);
+      tetris_block_rotate_clockwise(t);
     }
 
     if (IsKeyPressed(KEY_ENTER)) {

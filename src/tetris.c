@@ -3,6 +3,7 @@
 #include "safety.h"
 #include "util.h"
 
+#include <raylib.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -262,7 +263,7 @@ tetris_state tetris_add_block(tetris *t) {
   return TETRIS_STATE_BLOCK_APPENDED;
 }
 
-bool tetris_state_block_can_slide_down(tetris *t) {
+bool tetris_block_state_can_slide_down(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
@@ -290,7 +291,7 @@ bool tetris_state_block_can_slide_down(tetris *t) {
   return true;
 }
 
-bool tetris_state_block_can_slide_side_left(tetris *t) {
+bool tetris_block_state_can_slide_side_left(tetris *t) {
 
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
@@ -339,7 +340,7 @@ bool tetris_state_block_can_slide_side_left(tetris *t) {
   return true;
 }
 
-bool tetris_state_block_can_slide_side_right(tetris *t) {
+bool tetris_block_state_can_slide_side_right(tetris *t) {
 
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
@@ -369,7 +370,7 @@ bool tetris_state_block_can_slide_side_right(tetris *t) {
 }
 
 /// TODO: not finished with the tetris grid x and y axis
-bool tetris_state_block_intercept_grid(tetris *t) {
+bool tetris_block_state_intercept_grid(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
@@ -392,7 +393,7 @@ bool tetris_block_move_left(tetris *t) {
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
 
-  if (!tetris_state_block_can_slide_side_left(t))
+  if (!tetris_block_state_can_slide_side_left(t))
     return false;
   t->block.x -= 1;
   return true;
@@ -402,7 +403,7 @@ bool tetris_block_move_right(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
-  if (!tetris_state_block_can_slide_side_right(t))
+  if (!tetris_block_state_can_slide_side_right(t))
     return false;
   t->block.x += 1;
   return true;
@@ -412,7 +413,7 @@ bool tetris_block_move_down(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
-  if (!tetris_state_block_can_slide_down(t))
+  if (!tetris_block_state_can_slide_down(t))
     return false;
   t->block.y += 1;
   return true;
@@ -429,6 +430,7 @@ static int32_t raylib_color_to_integer(Color c) {
   color |= c.a;
   return color;
 }
+
 bool tetris_block_apply_to_grid(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
@@ -542,7 +544,7 @@ static bool tetris_block_rotation_matrix_zero(tetris *t) {
   return true;
 }
 
-bool tetris_rotate_block_clockwise(tetris *t) {
+bool tetris_block_rotate_clockwise(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
@@ -550,9 +552,9 @@ bool tetris_rotate_block_clockwise(tetris *t) {
   if (!tetris_block_rotation_matrix_zero(t)) {
     return false;
   }
-  if (!tetris_state_block_can_slide_side_left(t) ||
-      !tetris_state_block_can_slide_side_right(t))
-    return false;
+  // if (!tetris_block_state_can_slide_side_left(t) ||
+  //     !tetris_block_state_can_slide_side_right(t))
+  //   return false;
 
   // the tweak goes here...
   for (int16_t i = 0; i < t->block.mat->row; i++) {
@@ -572,6 +574,77 @@ bool tetris_rotate_block_clockwise(tetris *t) {
     }
   }
 
+  // it needs more than rotation
+  if (!tetris_block_pack(t)) {
+    // return false;
+  }
+
+  // lets calculate the offset of the block if it
+  // surpasses the grid width then we adjust it accordingly
+  int16_t last_max_occupied_col = -1;
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *block_element = *(t->block.mat->m + i);
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      if ((block_element + j)->occupied) {
+        if (j > last_max_occupied_col)
+          last_max_occupied_col = j;
+      }
+    }
+  }
+
+  if (last_max_occupied_col != -1) {
+    if ((t->block.x + last_max_occupied_col) >= t->col) {
+      t->block.x = t->block.x - last_max_occupied_col;
+    }
+  }
+
+  return true;
+}
+
+bool tetris_block_pack(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+
+  int16_t min_x = (1 << 15) - 1;
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *row = *(t->block.mat->m + i);
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      if ((row + j)->occupied == true) {
+        if (j < min_x)
+          min_x = j;
+      }
+    }
+  }
+
+  // nop, I ain't going to overflow my little block
+  if (min_x > t->block.mat->col - 1)
+    return false;
+
+  // yeah told you its going to be painful
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *row = *(t->block.mat->m + i);
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      if ((row + j)->occupied == true) {
+        int16_t new_col = j;
+        int16_t tmp_x = min_x;
+        while (tmp_x > 0) {
+          if (j > 0) {
+            if ((row + j - 1)->occupied)
+              break;
+          }
+          tmp_x -= 1;
+          new_col -= 1;
+        }
+
+        if (new_col != j) {
+          (row + new_col)->occupied = (row + j)->occupied;
+          (row + j)->occupied = false;
+        }
+      }
+    }
+  }
+
   return true;
 }
 
@@ -580,7 +653,7 @@ Color tetris_get_color_with_code(tetris_block_kind kind) {
   case TETRIS_BLOCK_KIND_O:
     return RED;
   case TETRIS_BLOCK_KIND_W:
-    return GREEN;
+    return BROWN;
   case TETRIS_BLOCK_KIND_S:
     return YELLOW;
   case TETRIS_BLOCK_KIND_I:
@@ -590,6 +663,6 @@ Color tetris_get_color_with_code(tetris_block_kind kind) {
   case TETRIS_BLOCK_KIND_L:
     return VIOLET;
   case TETRIS_BLOCK_KIND_Z:
-    return GRAY;
+    return PURPLE;
   }
 }

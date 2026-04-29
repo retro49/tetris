@@ -71,14 +71,18 @@ tetris_state tetris_add_block(tetris *);
 /// Helper functions for detecting the current
 /// status of the grid and block
 /// Checks if the current block can slide down in the grid
-bool tetris_state_block_can_slide_down(tetris *);
+bool tetris_block_state_can_slide_down(tetris *);
 /// Checks if the current block can slide to the left side
-bool tetris_state_block_can_slide_side_left(tetris *);
+bool tetris_block_state_can_slide_side_left(tetris *);
 /// Checks if the current block can slide to the right side
-bool tetris_state_block_can_slide_side_right(tetris *);
+bool tetris_block_state_can_slide_side_right(tetris *);
 /// Checks if there is any interception between the tetris grid
 /// and block elements
-bool tetris_state_block_intercept_grid(tetris *);
+bool tetris_block_state_intercept_grid(tetris *);
+// rotates the tetris block clockwise
+bool tetris_block_rotate_clockwise(tetris *);
+/// packs the block to the left and top and its going to be painful
+bool tetris_block_pack(tetris*);
 
 bool tetris_block_move_left(tetris *);
 bool tetris_block_move_right(tetris *);
@@ -87,6 +91,5 @@ bool tetris_block_apply_to_grid(tetris *);
 
 bool tetris_clear_full_row(tetris *);
 bool tetris_order_rows(tetris *);
-bool tetris_rotate_block_clockwise(tetris *);
 
 #endif

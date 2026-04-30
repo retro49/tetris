@@ -1,21 +1,19 @@
 #ifndef __TETRIS_H
 #define __TETRIS_H
 
-#include <raylib.h>
 #include "matrix2d.h"
+#include <raylib.h>
 #include <stdint.h>
 
-#define COLOR_BIT_RED   0xff000000
+#define COLOR_BIT_RED 0xff000000
 #define COLOR_BIT_GREEN 0x00ff0000
-#define COLOR_BIT_BLUE  0x0000ff00
+#define COLOR_BIT_BLUE 0x0000ff00
 #define COLOR_BIT_ALPHA 0x000000ff
 
-#define COLOR_BIT_SHIFT_RED   0x18
+#define COLOR_BIT_SHIFT_RED 0x18
 #define COLOR_BIT_SHIFT_GREEN 0x10
-#define COLOR_BIT_SHIFT_BLUE  0x08
+#define COLOR_BIT_SHIFT_BLUE 0x08
 #define COLOR_BIT_SHIFT_ALPHA 0x00
-
-
 
 typedef enum tetris_block_kind {
   TETRIS_BLOCK_KIND_O,
@@ -36,9 +34,6 @@ typedef enum tetris_state {
   TETRIS_STATE_SLIDING,
 } tetris_state;
 
-Color tetris_get_color_with_code(tetris_block_kind kind);
-
-
 typedef struct tetris {
   matrix2d *m;
   /// the amount of rows for the matrix
@@ -51,7 +46,11 @@ typedef struct tetris {
     int16_t x;
     int16_t y;
     matrix2d *mat;
+    matrix2d *backup_matrix;
+    int16_t backup_x;
+    int16_t backup_y;
     tetris_block_kind kind;
+    int16_t dropzone;
   } block;
 
   tetris_state state;
@@ -79,17 +78,34 @@ bool tetris_block_state_can_slide_side_right(tetris *);
 /// Checks if there is any interception between the tetris grid
 /// and block elements
 bool tetris_block_state_intercept_grid(tetris *);
-// rotates the tetris block clockwise
+/// rotates the tetris block clockwise
 bool tetris_block_rotate_clockwise(tetris *);
 /// packs the block to the left and top and its going to be painful
-bool tetris_block_pack(tetris*);
+bool tetris_block_pack(tetris *);
 
+/// moves the block to the left
 bool tetris_block_move_left(tetris *);
+/// moves the block to the right
 bool tetris_block_move_right(tetris *);
+/// moves the block down in the grid
 bool tetris_block_move_down(tetris *);
+/// takes the block and applies it to the grid
 bool tetris_block_apply_to_grid(tetris *);
 
+/// clears any grid column that is occupied fully along column
 bool tetris_clear_full_row(tetris *);
+/// orders the grid row which means
 bool tetris_order_rows(tetris *);
+
+/// commit a backup matrix from the mat to backup_matrix
+bool tetris_block_backup_commit(tetris *);
+/// restore the backup matrix
+bool tetris_block_backup_restore(tetris *);
+/// calculates the block final y drop axis
+int16_t tetris_block_calculate_dropzone(tetris *);
+/// drop down the tetris down until it can't
+bool tetris_block_drop_down(tetris *);
+/// returns raylib color type from given block kind
+Color tetris_get_color_with_code(tetris_block_kind kind);
 
 #endif

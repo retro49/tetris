@@ -1,16 +1,22 @@
-#include <raylib.h>
-#include <stdint.h>
-#include <stdio.h>
-
 #include "matrix2d.h"
 #include "safety.h"
 #include "tetris.h"
+
+#include <raylib.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 
 static const int TETRIS_BLOCK_WIDTH = 20;
 static const int TETRIS_BLOCK_HEIGHT = 20;
 
 static int tetris_start_x = 50;
 static int tetris_start_y = 50;
+
+static void render_tetris(tetris *t);
+static void render_block(tetris *t);
+static void render_highlight(tetris *t);
 
 static void render_tetris(tetris *t) {
   CHECK_NULL(t, return);
@@ -68,7 +74,7 @@ static void render_block(tetris *t) {
   CHECK_NULL(t->block.mat, return);
 
   Color block_color = tetris_get_color_with_code(t->block.kind);
-  block_color.a = 0xaf;
+  block_color.a = 0xdf;
 
   for (int16_t i = 0; i < t->block.mat->row; i++) {
     element *block_row = *(t->block.mat->m + i);
@@ -95,20 +101,51 @@ static void render_block(tetris *t) {
             (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
                 (TETRIS_BLOCK_HEIGHT * i),
             TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, BLACK);
-      } else {
-        DrawRectangleLines(
-            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
-                (TETRIS_BLOCK_WIDTH * j),
-            (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
-                (TETRIS_BLOCK_HEIGHT * i),
-            TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, MAGENTA);
       }
     }
   }
 }
 
-#include <stdlib.h>
-#include <time.h>
+static void render_highlight(tetris *t) {
+
+  CHECK_NULL(t, return);
+  CHECK_NULL(t->m, return);
+  CHECK_NULL(t->block.mat, return);
+
+  int16_t cy = t->block.dropzone;
+
+  Color block_color = tetris_get_color_with_code(t->block.kind);
+  block_color.a = 0x8f;
+
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *block_row = *(t->block.mat->m + i);
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      if ((block_row + j)->occupied) {
+        DrawRectangleGradientH(
+            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+                (TETRIS_BLOCK_WIDTH * j),
+            (tetris_start_y + (cy * TETRIS_BLOCK_HEIGHT)) +
+                (TETRIS_BLOCK_HEIGHT * i),
+            TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT,
+            (Color){.r = block_color.r,
+                    .g = block_color.g,
+                    .b = block_color.b,
+                    .a = block_color.a},
+            (Color){.r = block_color.b,
+                    .g = block_color.r,
+                    .b = block_color.g,
+                    .a = block_color.a});
+
+        DrawRectangleLines(
+            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+                (TETRIS_BLOCK_WIDTH * j),
+            (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
+                (TETRIS_BLOCK_HEIGHT * i),
+            TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, BLACK);
+      }
+    }
+  }
+}
 
 int main(int argc, char **argv) {
   // init the random generator
@@ -124,13 +161,13 @@ int main(int argc, char **argv) {
   InitWindow(600, 500, "Tetris");
   SetTargetFPS(30);
   while (!WindowShouldClose()) {
-    if (IsKeyDown(KEY_LEFT)) {
+    if (IsKeyPressed(KEY_LEFT)) {
       tetris_block_move_left(t);
     }
-    if (IsKeyDown(KEY_RIGHT)) {
+    if (IsKeyPressed(KEY_RIGHT)) {
       tetris_block_move_right(t);
     }
-    if (IsKeyDown(KEY_DOWN)) {
+    if (IsKeyPressed(KEY_DOWN)) {
       tetris_block_move_down(t);
     }
     if (IsKeyPressed(KEY_UP)) {
@@ -144,10 +181,21 @@ int main(int argc, char **argv) {
       tetris_add_block(t);
     }
 
+    if (IsKeyPressed(KEY_SPACE)) {
+      tetris_block_drop_down(t);
+      tetris_block_apply_to_grid(t);
+      tetris_clear_full_row(t);
+      tetris_order_rows(t);
+      tetris_add_block(t);
+    }
+
+    (void)tetris_block_calculate_dropzone(t);
+
     BeginDrawing();
     ClearBackground(BLACK);
     render_tetris(t);
     render_block(t);
+    render_highlight(t);
     EndDrawing();
   }
   CloseWindow();

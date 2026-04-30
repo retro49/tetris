@@ -24,6 +24,9 @@ typedef struct matrix2d {
 
 matrix2d *matrix2d_new(int16_t r, int16_t c);
 matrix2d *matrix2d_new_from_map(bool **map, int16_t r, int16_t c);
+matrix2d *matrix2d_deep_clone(const matrix2d *);
+int32_t matrix2d_deep_copy(const matrix2d *src, matrix2d *dest);
+void matrix2d_zero(matrix2d *);
 void matrix2d_free(matrix2d *);
 
 #endif

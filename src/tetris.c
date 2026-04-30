@@ -13,6 +13,31 @@
 #define TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW 4
 #define TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL 4
 
+/// some little helper functions
+static int32_t raylib_color_to_integer(Color c);
+static bool tetris_row_is_full(const element *row, int16_t len);
+static bool tetris_row_is_empty(const element *row, int16_t len);
+static bool tetris_block_rotation_matrix_zero(tetris *t);
+
+Color tetris_get_color_with_code(tetris_block_kind kind) {
+  switch (kind) {
+  case TETRIS_BLOCK_KIND_O:
+    return RED;
+  case TETRIS_BLOCK_KIND_W:
+    return GREEN;
+  case TETRIS_BLOCK_KIND_S:
+    return YELLOW;
+  case TETRIS_BLOCK_KIND_I:
+    return BLUE;
+  case TETRIS_BLOCK_KIND_LL:
+    return PINK;
+  case TETRIS_BLOCK_KIND_L:
+    return MAGENTA;
+  case TETRIS_BLOCK_KIND_Z:
+    return MAROON;
+  }
+}
+
 static struct tetris_block_map {
   tetris_block_kind kind;
   bool map[TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW]
@@ -129,6 +154,7 @@ tetris *tetris_new(int16_t r, int16_t c) {
   t->block.x = 0;
   t->block.y = 0;
   t->block.mat = NULL;
+  t->block.backup_matrix = NULL;
 
   m = matrix2d_new(r, c);
   if (m == NULL)
@@ -178,12 +204,14 @@ __failure:
 
 void tetris_free(tetris *t) {
   CHECK_NULL(t, return);
-  if (t->m != NULL) {
+  if (t->m != NULL)
     matrix2d_free(t->m);
-  }
-  if (t->block.mat != NULL) {
+
+  if (t->block.mat != NULL)
     matrix2d_free(t->block.mat);
-  }
+
+  if (t->block.backup_matrix != NULL)
+    matrix2d_free(t->block.backup_matrix);
 
   if (t->rotation_matrix != NULL) {
     for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
@@ -217,6 +245,8 @@ tetris_state tetris_add_block(tetris *t) {
   // step 1 adding the random block
   if (t->block.mat != NULL)
     matrix2d_free(t->block.mat);
+  if (t->block.backup_matrix != NULL)
+    matrix2d_free(t->block.backup_matrix);
 
   tmp_map = malloc(sizeof(bool *) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW);
   if (tmp_map == NULL) {
@@ -252,6 +282,9 @@ tetris_state tetris_add_block(tetris *t) {
   t->block.y = 0;
   t->block.x = (t->col - random_matrix->col) / 2;
   t->block.mat = random_matrix;
+  t->block.backup_matrix = matrix2d_deep_clone(t->block.mat);
+  t->block.backup_x = t->block.x;
+  t->block.backup_y = t->block.y;
   t->block.kind = DEFAULT_TETRIS_MAP[random_pick].kind;
 
   for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
@@ -376,11 +409,19 @@ bool tetris_block_state_intercept_grid(tetris *t) {
   CHECK_NULL(t->block.mat, return false);
 
   for (int16_t i = 0; i < t->block.mat->row; i++) {
+    if (i + t->block.y >= t->row)
+      continue;
+
     element *block_row = *(t->block.mat->m + i);
-    element *grid_row = *(t->m->m + i);
+    element *grid_row = *(t->m->m + i + t->block.y);
+
     for (int16_t j = 0; j < t->block.mat->col; j++) {
+      if (j + t->block.x >= t->col)
+        continue;
+
       element block_element = *(block_row + j);
-      element grid_element = *(grid_row + j);
+      element grid_element = *(grid_row + j + t->block.x);
+
       if (block_element.occupied && grid_element.occupied)
         return true;
     }
@@ -419,18 +460,6 @@ bool tetris_block_move_down(tetris *t) {
   return true;
 }
 
-static int32_t raylib_color_to_integer(Color c) {
-  int32_t color = 0;
-  color |= c.r;
-  color <<= COLOR_BIT_SHIFT_BLUE;
-  color |= c.g;
-  color <<= COLOR_BIT_SHIFT_BLUE;
-  color |= c.b;
-  color <<= COLOR_BIT_SHIFT_BLUE;
-  color |= c.a;
-  return color;
-}
-
 bool tetris_block_apply_to_grid(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
@@ -452,34 +481,11 @@ bool tetris_block_apply_to_grid(tetris *t) {
   return true;
 }
 
-static bool tetris_row_is_full(const element *row, int16_t len) {
-  bool is_full = true;
-  for (int16_t i = 0; i < len; i++)
-    is_full = is_full && (row + i)->occupied;
-
-  return is_full;
-}
-
-static bool tetris_row_is_empty(const element *row, int16_t len) {
-  for (int16_t i = 0; i < len; i++) {
-    if ((row + i)->occupied)
-      return false;
-  }
-  return true;
-}
-
-static bool tetris_row_has_element(const element *row, int16_t len) {
-  for (int16_t i = 0; i < len; i++) {
-    if ((row + i)->occupied)
-      return true;
-  }
-  return false;
-}
-
 bool tetris_clear_full_row(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
+
   for (int16_t i = 0; i < t->row; i++) {
     element *grid_row = *(t->m->m + i);
     int32_t *color_row = *(t->color + i);
@@ -534,27 +540,16 @@ bool tetris_order_rows(tetris *t) {
   return true;
 }
 
-static bool tetris_block_rotation_matrix_zero(tetris *t) {
-  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
-    if (*(t->rotation_matrix + i) == NULL)
-      return false;
-    memset(*(t->rotation_matrix + i), 0,
-           sizeof(bool) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
-  }
-  return true;
-}
-
 bool tetris_block_rotate_clockwise(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
 
-  if (!tetris_block_rotation_matrix_zero(t)) {
+  if (!tetris_block_rotation_matrix_zero(t))
     return false;
-  }
-  // if (!tetris_block_state_can_slide_side_left(t) ||
-  //     !tetris_block_state_can_slide_side_right(t))
-  //   return false;
+
+  if (!tetris_block_backup_commit(t))
+    return false;
 
   // the tweak goes here...
   for (int16_t i = 0; i < t->block.mat->row; i++) {
@@ -576,7 +571,9 @@ bool tetris_block_rotate_clockwise(tetris *t) {
 
   // it needs more than rotation
   if (!tetris_block_pack(t)) {
-    // return false;
+    // we restore and then we get the heck out of here.
+    (void)tetris_block_backup_restore(t);
+    return false;
   }
 
   // lets calculate the offset of the block if it
@@ -596,6 +593,30 @@ bool tetris_block_rotate_clockwise(tetris *t) {
     if ((t->block.x + last_max_occupied_col) >= t->col) {
       t->block.x = t->block.x - last_max_occupied_col;
     }
+  }
+
+  // basically check if the matrix is capable of being
+  // in the grid without colliding
+  if (tetris_block_state_intercept_grid(t)) {
+    (void)tetris_block_backup_restore(t);
+    return false;
+  }
+  // last but not least bound checking
+
+  int16_t max_row = 0;
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *row = *(t->block.mat->m + i);
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      if ((row + j)->occupied) {
+        if (i > max_row)
+          max_row = i;
+      }
+    }
+  }
+
+  if ((t->block.y + max_row) > (t->row - 1)) {
+    (void)tetris_block_backup_restore(t);
+    return false;
   }
 
   return true;
@@ -644,25 +665,133 @@ bool tetris_block_pack(tetris *t) {
       }
     }
   }
-
   return true;
 }
 
-Color tetris_get_color_with_code(tetris_block_kind kind) {
-  switch (kind) {
-  case TETRIS_BLOCK_KIND_O:
-    return RED;
-  case TETRIS_BLOCK_KIND_W:
-    return BROWN;
-  case TETRIS_BLOCK_KIND_S:
-    return YELLOW;
-  case TETRIS_BLOCK_KIND_I:
-    return BLUE;
-  case TETRIS_BLOCK_KIND_LL:
-    return ORANGE;
-  case TETRIS_BLOCK_KIND_L:
-    return VIOLET;
-  case TETRIS_BLOCK_KIND_Z:
-    return PURPLE;
+bool tetris_block_backup_commit(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+  CHECK_NULL(t->block.backup_matrix, return false);
+
+  t->block.backup_x = t->block.x;
+  t->block.backup_y = t->block.y;
+  return matrix2d_deep_copy(t->block.mat, t->block.backup_matrix) > 0;
+}
+
+bool tetris_block_backup_restore(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+  CHECK_NULL(t->block.backup_matrix, return false);
+
+  t->block.x = t->block.backup_x;
+  t->block.y = t->block.backup_y;
+  return matrix2d_deep_copy(t->block.backup_matrix, t->block.mat) > 0;
+}
+
+int16_t tetris_block_calculate_dropzone(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+
+  int16_t last_row = 0;
+  int16_t cy = t->block.y;
+
+  while (cy < (t->row - 1)) {
+    for (int16_t i = 0; i < t->block.mat->row; i++) {
+      if ((cy + i) < t->row) {
+        element *row = *(t->block.mat->m + i);
+        for (int16_t j = 0; j < t->block.mat->col; j++) {
+          if ((j + t->block.x) < t->col) {
+            if ((row + j)->occupied) {
+              bool occupied =
+                  ((*(t->m->m + (i + cy)) + (j + t->block.x))->occupied);
+              if (occupied)
+                goto __drop_place;
+            }
+          }
+        }
+      }
+    }
+    cy += 1;
   }
+
+__drop_place:
+  for (int16_t i = 0; i < t->block.mat->row; i++) {
+    element *row = *(t->block.mat->m + i);
+    for (int16_t j = 0; j < t->block.mat->col; j++) {
+      if ((row + j)->occupied) {
+        if (i > last_row)
+          last_row = i;
+      }
+    }
+  }
+  cy = cy - 1;
+  if (cy >= t->row)
+    cy = t->row - 1;
+
+  if ((cy + last_row) > (t->row - 1))
+    cy = (t->row - 1) - last_row;
+
+  if (cy < 0)
+    cy = last_row;
+
+  t->block.dropzone = cy;
+  return cy;
+}
+
+bool tetris_block_drop_down(tetris *t) {
+  CHECK_NULL(t, return false);
+  CHECK_NULL(t->m, return false);
+  CHECK_NULL(t->block.mat, return false);
+
+  t->block.y = t->block.dropzone;
+  return true;
+}
+
+static int32_t raylib_color_to_integer(Color c) {
+  int32_t color = 0;
+  color |= c.r;
+  color <<= COLOR_BIT_SHIFT_BLUE;
+  color |= c.g;
+  color <<= COLOR_BIT_SHIFT_BLUE;
+  color |= c.b;
+  color <<= COLOR_BIT_SHIFT_BLUE;
+  color |= c.a;
+  return color;
+}
+
+static bool tetris_row_is_full(const element *row, int16_t len) {
+  bool is_full = true;
+  for (int16_t i = 0; i < len; i++)
+    is_full = is_full && (row + i)->occupied;
+
+  return is_full;
+}
+
+static bool tetris_row_is_empty(const element *row, int16_t len) {
+  for (int16_t i = 0; i < len; i++) {
+    if ((row + i)->occupied)
+      return false;
+  }
+  return true;
+}
+
+static bool tetris_row_has_element(const element *row, int16_t len) {
+  for (int16_t i = 0; i < len; i++) {
+    if ((row + i)->occupied)
+      return true;
+  }
+  return false;
+}
+
+static bool tetris_block_rotation_matrix_zero(tetris *t) {
+  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+    if (*(t->rotation_matrix + i) == NULL)
+      return false;
+    memset(*(t->rotation_matrix + i), 0,
+           sizeof(bool) * TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL);
+  }
+  return true;
 }

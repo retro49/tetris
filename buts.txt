@@ -1,0 +1,2 @@
+Rotation is completly now working.
+Block grid apply is not functioning correctly.

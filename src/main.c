@@ -48,9 +48,9 @@ static void render_tetris(tetris *t) {
                   .g = grad_color.g,
                   .b = grad_color.b,
                   .a = grad_color.a},
-          (Color){.r = ((float)grad_color.r) * 0.3 + grad_color.r,
-                  .g = ((float)grad_color.g) * 0.3 + grad_color.g,
-                  .b = ((float)grad_color.b) * 0.3 + grad_color.b,
+          (Color){.r = ((float)grad_color.r) * 0.1 + grad_color.r,
+                  .g = ((float)grad_color.g) * 0.1 + grad_color.g,
+                  .b = ((float)grad_color.b) * 0.1 + grad_color.b,
                   .a = ((float)grad_color.a)});
 
       if (tetris.occupied) {
@@ -86,13 +86,14 @@ static void render_block(tetris *t) {
             (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
                 (TETRIS_BLOCK_HEIGHT * i),
             TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT,
+
+            (Color){.r = ((float)block_color.r) * 0.6 + block_color.r,
+                    .g = ((float)block_color.g) * 0.6 + block_color.g,
+                    .b = ((float)block_color.b) * 0.6 + block_color.b,
+                    .a = ((float)block_color.a)},
             (Color){.r = block_color.r,
                     .g = block_color.g,
                     .b = block_color.b,
-                    .a = block_color.a},
-            (Color){.r = block_color.b,
-                    .g = block_color.r,
-                    .b = block_color.g,
                     .a = block_color.a});
 
         DrawRectangleLines(

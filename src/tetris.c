@@ -694,11 +694,17 @@ int16_t tetris_block_calculate_dropzone(tetris *t) {
   CHECK_NULL(t, return false);
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block.mat, return false);
+  // I my self is a little bit of a programmer...
+  // Honesty this thing works but at this point I have lost
+  // control over it.
+  // The whole idea of this function is to calculate where 
+  // the block lands in the grid without intersecting with 
+  // occupied grid elements.
 
   int16_t last_row = 0;
   int16_t cy = t->block.y;
 
-  while (cy < (t->row - 1)) {
+  while (cy < t->row) {
     for (int16_t i = 0; i < t->block.mat->row; i++) {
       if ((cy + i) < t->row) {
         element *row = *(t->block.mat->m + i);
@@ -786,6 +792,7 @@ static bool tetris_row_has_element(const element *row, int16_t len) {
   return false;
 }
 
+/// sets the rotation matrix for the block to zero, you know cleaning stuff
 static bool tetris_block_rotation_matrix_zero(tetris *t) {
   for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
     if (*(t->rotation_matrix + i) == NULL)

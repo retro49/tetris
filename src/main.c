@@ -71,19 +71,19 @@ static void render_tetris(tetris *t) {
 static void render_block(tetris *t) {
   CHECK_NULL(t, return);
   CHECK_NULL(t->m, return);
-  CHECK_NULL(t->block.mat, return);
+  CHECK_NULL(t->block->mat, return);
 
-  Color block_color = tetris_get_color_with_code(t->block.kind);
+  Color block_color = tetris_get_color_with_code(t->block->kind);
   block_color.a = 0xdf;
 
-  for (int16_t i = 0; i < t->block.mat->row; i++) {
-    element *block_row = *(t->block.mat->m + i);
-    for (int16_t j = 0; j < t->block.mat->col; j++) {
+  for (int16_t i = 0; i < t->block->mat->row; i++) {
+    element *block_row = *(t->block->mat->m + i);
+    for (int16_t j = 0; j < t->block->mat->col; j++) {
       if ((block_row + j)->occupied) {
         DrawRectangleGradientH(
-            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+            (tetris_start_x + (t->block->x * TETRIS_BLOCK_WIDTH)) +
                 (TETRIS_BLOCK_WIDTH * j),
-            (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
+            (tetris_start_y + (t->block->y * TETRIS_BLOCK_HEIGHT)) +
                 (TETRIS_BLOCK_HEIGHT * i),
             TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT,
 
@@ -97,9 +97,9 @@ static void render_block(tetris *t) {
                     .a = block_color.a});
 
         DrawRectangleLines(
-            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+            (tetris_start_x + (t->block->x * TETRIS_BLOCK_WIDTH)) +
                 (TETRIS_BLOCK_WIDTH * j),
-            (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
+            (tetris_start_y + (t->block->y * TETRIS_BLOCK_HEIGHT)) +
                 (TETRIS_BLOCK_HEIGHT * i),
             TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, BLACK);
       }
@@ -111,19 +111,19 @@ static void render_highlight(tetris *t) {
 
   CHECK_NULL(t, return);
   CHECK_NULL(t->m, return);
-  CHECK_NULL(t->block.mat, return);
+  CHECK_NULL(t->block->mat, return);
 
-  int16_t cy = t->block.dropzone;
+  int16_t cy = t->block->dropzone;
 
-  Color block_color = tetris_get_color_with_code(t->block.kind);
+  Color block_color = tetris_get_color_with_code(t->block->kind);
   block_color.a = 0x8f;
 
-  for (int16_t i = 0; i < t->block.mat->row; i++) {
-    element *block_row = *(t->block.mat->m + i);
-    for (int16_t j = 0; j < t->block.mat->col; j++) {
+  for (int16_t i = 0; i < t->block->mat->row; i++) {
+    element *block_row = *(t->block->mat->m + i);
+    for (int16_t j = 0; j < t->block->mat->col; j++) {
       if ((block_row + j)->occupied) {
         DrawRectangleGradientH(
-            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+            (tetris_start_x + (t->block->x * TETRIS_BLOCK_WIDTH)) +
                 (TETRIS_BLOCK_WIDTH * j),
             (tetris_start_y + (cy * TETRIS_BLOCK_HEIGHT)) +
                 (TETRIS_BLOCK_HEIGHT * i),
@@ -138,9 +138,9 @@ static void render_highlight(tetris *t) {
                     .a = block_color.a});
 
         DrawRectangleLines(
-            (tetris_start_x + (t->block.x * TETRIS_BLOCK_WIDTH)) +
+            (tetris_start_x + (t->block->x * TETRIS_BLOCK_WIDTH)) +
                 (TETRIS_BLOCK_WIDTH * j),
-            (tetris_start_y + (t->block.y * TETRIS_BLOCK_HEIGHT)) +
+            (tetris_start_y + (t->block->y * TETRIS_BLOCK_HEIGHT)) +
                 (TETRIS_BLOCK_HEIGHT * i),
             TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, BLACK);
       }
@@ -176,13 +176,6 @@ int main(int argc, char **argv) {
     }
 
     if (IsKeyPressed(KEY_ENTER)) {
-      tetris_block_apply_to_grid(t);
-      tetris_clear_full_row(t);
-      tetris_order_rows(t);
-      tetris_add_block(t);
-    }
-
-    if (IsKeyPressed(KEY_SPACE)) {
       tetris_block_drop_down(t);
       tetris_block_apply_to_grid(t);
       tetris_clear_full_row(t);

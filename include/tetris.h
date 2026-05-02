@@ -1,6 +1,7 @@
 #ifndef __TETRIS_H
 #define __TETRIS_H
 
+#include "block.h"
 #include "matrix2d.h"
 #include <raylib.h>
 #include <stdint.h>
@@ -15,15 +16,8 @@
 #define COLOR_BIT_SHIFT_BLUE 0x08
 #define COLOR_BIT_SHIFT_ALPHA 0x00
 
-typedef enum tetris_block_kind {
-  TETRIS_BLOCK_KIND_O,
-  TETRIS_BLOCK_KIND_W,
-  TETRIS_BLOCK_KIND_S,
-  TETRIS_BLOCK_KIND_I,
-  TETRIS_BLOCK_KIND_LL,
-  TETRIS_BLOCK_KIND_L,
-  TETRIS_BLOCK_KIND_Z,
-} tetris_block_kind;
+#define TETRIS_BLOCK_PICK_MIN_VALUE 0
+#define TETRIS_BLOCK_PICK_MAX_VALUE 7
 
 typedef enum tetris_state {
   TETRIS_STATE_ERROR = -1,
@@ -35,30 +29,20 @@ typedef enum tetris_state {
 } tetris_state;
 
 typedef struct tetris {
+  /// of course the matrix of the block where the
+  /// grids are manipulated
   matrix2d *m;
+  /// The block of the tetris
+  base_block *block;
+  /// rotation matrix for the block
+  /// color for the tetris
+  int32_t **color;
   /// the amount of rows for the matrix
   int16_t row;
   /// the amount of columns for the matrix
   int16_t col;
-
   /// the blocks status that is currently running
-  struct {
-    int16_t x;
-    int16_t y;
-    matrix2d *mat;
-    matrix2d *backup_matrix;
-    int16_t backup_x;
-    int16_t backup_y;
-    tetris_block_kind kind;
-    int16_t dropzone;
-  } block;
-
   tetris_state state;
-
-  /// rotation matrix for the block
-  bool **rotation_matrix;
-  /// color for the tetris
-  int32_t **color;
 
 } tetris;
 
@@ -80,9 +64,6 @@ bool tetris_block_state_can_slide_side_right(tetris *);
 bool tetris_block_state_intercept_grid(tetris *);
 /// rotates the tetris block clockwise
 bool tetris_block_rotate_clockwise(tetris *);
-/// packs the block to the left and top and its going to be painful
-bool tetris_block_pack(tetris *);
-
 /// moves the block to the left
 bool tetris_block_move_left(tetris *);
 /// moves the block to the right
@@ -97,10 +78,6 @@ bool tetris_clear_full_row(tetris *);
 /// orders the grid row which means
 bool tetris_order_rows(tetris *);
 
-/// commit a backup matrix from the mat to backup_matrix
-bool tetris_block_backup_commit(tetris *);
-/// restore the backup matrix
-bool tetris_block_backup_restore(tetris *);
 /// calculates the block final y drop axis
 int16_t tetris_block_calculate_dropzone(tetris *);
 /// drop down the tetris down until it can't

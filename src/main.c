@@ -8,6 +8,9 @@
 #include <stdlib.h>
 #include <time.h>
 
+#define GAME_WINDOW_WIDTH 600
+#define GAME_WINDOW_HEIGHT 500
+
 static const int TETRIS_BLOCK_WIDTH = 20;
 static const int TETRIS_BLOCK_HEIGHT = 20;
 
@@ -157,9 +160,10 @@ int main(int argc, char **argv) {
     printf("[+] unable to create tetris game");
     return 0;
   }
+
   tetris_add_block(t);
 
-  InitWindow(600, 500, "Tetris");
+  InitWindow(GAME_WINDOW_WIDTH, GAME_WINDOW_HEIGHT, "Tetris");
   SetTargetFPS(30);
   while (!WindowShouldClose()) {
     if (IsKeyPressed(KEY_LEFT)) {
@@ -178,18 +182,22 @@ int main(int argc, char **argv) {
     if (IsKeyPressed(KEY_ENTER)) {
       tetris_block_drop_down(t);
       tetris_block_apply_to_grid(t);
-      tetris_clear_full_row(t);
-      tetris_order_rows(t);
-      tetris_add_block(t);
+      if (tetris_add_block(t) == TETRIS_STATE_FULL) {
+        // game over kinda logic...
+      }
     }
 
+    tetris_clear_full_row(t);
+    tetris_order_rows(t);
     (void)tetris_block_calculate_dropzone(t);
 
     BeginDrawing();
     ClearBackground(BLACK);
+
     render_tetris(t);
-    render_block(t);
     render_highlight(t);
+    render_block(t);
+
     EndDrawing();
   }
   CloseWindow();

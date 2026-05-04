@@ -36,7 +36,7 @@ Color tetris_get_color_with_code(tetris_block_kind kind) {
   }
 }
 
-static struct tetris_block_map DEFAULT_TETRIS_MAP[] = {
+const static struct tetris_block_map DEFAULT_TETRIS_MAP[] = {
     {
         .kind = TETRIS_BLOCK_KIND_O,
         .map =
@@ -210,7 +210,6 @@ tetris_state tetris_add_block(tetris *t) {
     for (int16_t j = 0; j < TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL; j++) {
       *(*(t->block->block_map + i) + j) =
           DEFAULT_TETRIS_MAP[random_pick].map[i][j];
-      // *(map_column + j) = DEFAULT_TETRIS_MAP[random_pick].map[i][j];
     }
   }
   // once we have the map then we set the block matrix according to the map
@@ -222,6 +221,8 @@ tetris_state tetris_add_block(tetris *t) {
   t->block->backup_x = t->block->x;
   t->block->backup_y = t->block->y;
   matrix2d_deep_copy(t->block->mat, t->block->backup_matrix);
+  if (!tetris_block_state_can_slide_down(t))
+    return TETRIS_STATE_FULL;
 
   return TETRIS_STATE_BLOCK_APPENDED;
 }

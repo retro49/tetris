@@ -25,6 +25,7 @@ static void render_tetris(tetris *t);
 static void render_block(tetris *t);
 static void render_highlight(tetris *t);
 static void render_next_block_hint(tetris *t);
+static void render_score_state(tetris *t);
 
 static void render_tetris(tetris *t) {
   CHECK_NULL(t, return);
@@ -184,6 +185,14 @@ static void render_next_block_hint(tetris *t) {
   }
 }
 
+static void render_score_state(tetris *t) {
+  CHECK_NULL(t, return);
+  CHECK_NULL(t->m, return);
+  CHECK_NULL(t->block->mat, return);
+
+  DrawText(TextFormat("TOTAL: %d", t->scoring_state.rows_cleaned_total), 450, 200, 14, RED);
+}
+
 int main(int argc, char **argv) {
   // init the random generator
   srand((unsigned int)time(NULL));
@@ -231,6 +240,7 @@ int main(int argc, char **argv) {
     render_highlight(t);
     render_block(t);
     render_next_block_hint(t);
+    render_score_state(t);
 
     EndDrawing();
   }

@@ -45,6 +45,12 @@ typedef struct tetris {
   tetris_state state;
   /// the next tetris block
   int16_t next_tetris_block;
+  struct {
+    /// total cleared rows
+    int32_t rows_cleaned_total;
+    /// one time cleared rows
+    int32_t rows_cleaned_onece;
+  } scoring_state;
 } tetris;
 
 /// create new tetris

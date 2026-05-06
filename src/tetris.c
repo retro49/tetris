@@ -1,9 +1,9 @@
 #include "tetris.h"
 #include "block.h"
+#include "block_map.h"
 #include "matrix2d.h"
 #include "safety.h"
 #include "util.h"
-#include "block_map.h"
 
 #include <raylib.h>
 #include <stdbool.h>
@@ -60,6 +60,9 @@ tetris *tetris_new(int16_t r, int16_t c) {
   // is added we take it from this value.
   t->next_tetris_block =
       random_value(TETRIS_BLOCK_PICK_MIN_VALUE, TETRIS_BLOCK_PICK_MAX_VALUE);
+
+  t->scoring_state.rows_cleaned_onece = 0;
+  t->scoring_state.rows_cleaned_total = 0;
 
   m = matrix2d_new(r, c);
   if (m == NULL)
@@ -356,8 +359,11 @@ bool tetris_clear_full_row(tetris *t) {
         (grid_row + j)->occupied = false;
         *(color_row + j) = 0;
       }
+      t->scoring_state.rows_cleaned_onece += 1;
     }
   }
+  t->scoring_state.rows_cleaned_total += t->scoring_state.rows_cleaned_onece;
+  t->scoring_state.rows_cleaned_onece = 0;
   return true;
 }
 

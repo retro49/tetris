@@ -3,6 +3,7 @@
 #include "matrix2d.h"
 #include "safety.h"
 #include "util.h"
+#include "block_map.h"
 
 #include <raylib.h>
 #include <stdbool.h>
@@ -36,80 +37,6 @@ Color tetris_get_color_with_code(tetris_block_kind kind) {
   }
 }
 
-const static struct tetris_block_map DEFAULT_TETRIS_MAP[] = {
-    {
-        .kind = TETRIS_BLOCK_KIND_O,
-        .map =
-            {
-                {true, true, false, false},
-                {true, true, false, false},
-                {false, false, false, false},
-                {false, false, false, false},
-            },
-    },
-    {
-        .kind = TETRIS_BLOCK_KIND_W,
-        .map =
-            {
-                {false, true, false, false},
-                {true, true, true, false},
-                {false, false, false, false},
-                {false, false, false, false},
-            },
-    },
-    {
-        .kind = TETRIS_BLOCK_KIND_S,
-        .map =
-            {
-                {true, false, false, false},
-                {true, true, false, false},
-                {false, true, false, false},
-                {false, false, false, false},
-            },
-    },
-    {
-        .kind = TETRIS_BLOCK_KIND_I,
-        .map =
-            {
-                {true, false, false, false},
-                {true, false, false, false},
-                {true, false, false, false},
-                {true, false, false, false},
-            },
-    },
-    {
-        .kind = TETRIS_BLOCK_KIND_LL,
-        .map =
-            {
-                {false, false, true, false},
-                {true, true, true, false},
-                {false, false, false, false},
-                {false, false, false, false},
-            },
-    },
-    {
-        .kind = TETRIS_BLOCK_KIND_L,
-        .map =
-            {
-                {true, false, false, false},
-                {true, true, true, false},
-                {false, false, false, false},
-                {false, false, false, false},
-            },
-    },
-
-    {
-        .kind = TETRIS_BLOCK_KIND_Z,
-        .map =
-            {
-                {true, true, false, false},
-                {false, true, true, false},
-                {false, false, false, false},
-                {false, false, false, false},
-            },
-    },
-};
-
 tetris *tetris_new(int16_t r, int16_t c) {
   tetris *t = NULL;
   matrix2d *m = NULL;
@@ -129,6 +56,10 @@ tetris *tetris_new(int16_t r, int16_t c) {
   t->row = r;
   t->col = c;
   t->state = TETRIS_STATE_EMPTY;
+  // set the next tetris block so that when a new block
+  // is added we take it from this value.
+  t->next_tetris_block =
+      random_value(TETRIS_BLOCK_PICK_MIN_VALUE, TETRIS_BLOCK_PICK_MAX_VALUE);
 
   m = matrix2d_new(r, c);
   if (m == NULL)
@@ -199,17 +130,14 @@ tetris_state tetris_add_block(tetris *t) {
   CHECK_NULL(t->block, return TETRIS_STATE_ERROR);
   CHECK_NULL(t->block->backup_matrix, return TETRIS_STATE_ERROR);
 
-  int16_t random_pick =
-      random_value(TETRIS_BLOCK_PICK_MIN_VALUE, TETRIS_BLOCK_PICK_MAX_VALUE);
-
   // set the kind of the block
-  t->block->kind = DEFAULT_TETRIS_MAP[random_pick].kind;
+  t->block->kind = DEFAULT_TETRIS_MAP[t->next_tetris_block].kind;
 
   // now lets copy the randomly selected map into the block map
   for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
     for (int16_t j = 0; j < TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL; j++) {
       *(*(t->block->block_map + i) + j) =
-          DEFAULT_TETRIS_MAP[random_pick].map[i][j];
+          DEFAULT_TETRIS_MAP[t->next_tetris_block].map[i][j];
     }
   }
   // once we have the map then we set the block matrix according to the map
@@ -224,6 +152,9 @@ tetris_state tetris_add_block(tetris *t) {
   if (!tetris_block_state_can_slide_down(t))
     return TETRIS_STATE_FULL;
 
+  // now lets set the next tetris block
+  t->next_tetris_block =
+      random_value(TETRIS_BLOCK_PICK_MIN_VALUE, TETRIS_BLOCK_PICK_MAX_VALUE);
   return TETRIS_STATE_BLOCK_APPENDED;
 }
 

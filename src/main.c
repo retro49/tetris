@@ -1,3 +1,4 @@
+#include "block_map.h"
 #include "matrix2d.h"
 #include "safety.h"
 #include "tetris.h"
@@ -11,6 +12,9 @@
 #define GAME_WINDOW_WIDTH 600
 #define GAME_WINDOW_HEIGHT 500
 
+#define TETRIS_GAME_ROW 20
+#define TETRIS_GAME_COL 10
+
 static const int TETRIS_BLOCK_WIDTH = 20;
 static const int TETRIS_BLOCK_HEIGHT = 20;
 
@@ -20,6 +24,7 @@ static int tetris_start_y = 50;
 static void render_tetris(tetris *t);
 static void render_block(tetris *t);
 static void render_highlight(tetris *t);
+static void render_next_block_hint(tetris *t);
 
 static void render_tetris(tetris *t) {
   CHECK_NULL(t, return);
@@ -151,11 +156,39 @@ static void render_highlight(tetris *t) {
   }
 }
 
+static void render_next_block_hint(tetris *t) {
+  CHECK_NULL(t, return);
+  CHECK_NULL(t->m, return);
+  CHECK_NULL(t->block->mat, return);
+
+  Color block_color = (Color){.r = 0x01, .g = 0x02, .b = 0xaf, .a = 0xff};
+
+  for (int16_t i = 0; i < TETRIS_BLOCK_MAP_DEFAULT_SIZE_ROW; i++) {
+    for (int16_t j = 0; j < TETRIS_BLOCK_MAP_DEFAULT_SIZE_COL; j++) {
+      if (DEFAULT_TETRIS_MAP[t->next_tetris_block].map[i][j]) {
+        DrawRectangle(
+            ((tetris_start_x * 2) + (TETRIS_BLOCK_WIDTH * TETRIS_GAME_COL)) +
+                (TETRIS_BLOCK_WIDTH * j),
+            (tetris_start_y + (TETRIS_BLOCK_HEIGHT)) +
+                (TETRIS_BLOCK_HEIGHT * i),
+            TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, WHITE);
+
+        DrawRectangleLines(
+            ((tetris_start_x * 2) + (TETRIS_BLOCK_WIDTH * TETRIS_GAME_COL)) +
+                (TETRIS_BLOCK_WIDTH * j),
+            (tetris_start_y + (TETRIS_BLOCK_HEIGHT)) +
+                (TETRIS_BLOCK_HEIGHT * i),
+            TETRIS_BLOCK_WIDTH, TETRIS_BLOCK_HEIGHT, RED);
+      }
+    }
+  }
+}
+
 int main(int argc, char **argv) {
   // init the random generator
   srand((unsigned int)time(NULL));
 
-  tetris *t = tetris_new(20, 10);
+  tetris *t = tetris_new(TETRIS_GAME_ROW, TETRIS_GAME_COL);
   if (t == NULL) {
     printf("[+] unable to create tetris game");
     return 0;
@@ -197,6 +230,7 @@ int main(int argc, char **argv) {
     render_tetris(t);
     render_highlight(t);
     render_block(t);
+    render_next_block_hint(t);
 
     EndDrawing();
   }

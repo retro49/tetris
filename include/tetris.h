@@ -43,7 +43,8 @@ typedef struct tetris {
   int16_t col;
   /// the blocks status that is currently running
   tetris_state state;
-
+  /// the next tetris block
+  int16_t next_tetris_block;
 } tetris;
 
 /// create new tetris

@@ -1,18 +1,30 @@
 cmake_minimum_required(VERSION 4.1.0)
+enable_testing()
 
 project(tetris)
 
 set(TETRIS_SOURCE_DIR src)
 set(TETRIS_INCLUDE_DIR include)
 
-set(TETRIS_SOURCE_FILES 
+set(RETRO_TETRIS_LIB_FILES
   ${TETRIS_SOURCE_DIR}/block.c       ${TETRIS_INCLUDE_DIR}/block.h
   ${TETRIS_SOURCE_DIR}/util.c       ${TETRIS_INCLUDE_DIR}/util.h
-  ${TETRIS_SOURCE_DIR}/tetris.c     ${TETRIS_INCLUDE_DIR}/tetris.h
   ${TETRIS_SOURCE_DIR}/matrix2d.c   ${TETRIS_INCLUDE_DIR}/matrix2d.h
-  ${TETRIS_SOURCE_DIR}/main.c
+  ${TETRIS_SOURCE_DIR}/tetris.c     ${TETRIS_INCLUDE_DIR}/tetris.h
 )
 
-add_executable(tetris ${TETRIS_SOURCE_FILES})
-target_link_libraries(tetris PUBLIC raylib)
-target_include_directories(tetris PUBLIC include)
+set(RETRO_TETRIS_GUI
+  ${TETRIS_SOURCE_DIR}/client/gui.c ${TETRIS_INCLUDE_DIR}/client/gui.h
+)
+
+add_library(retro_tetris ${RETRO_TETRIS_LIB_FILES})
+target_include_directories(retro_tetris PUBLIC include)
+
+add_executable(tetris_gui ${RETRO_TETRIS_GUI})
+target_include_directories(tetris_gui PUBLIC include)
+target_link_libraries(tetris_gui PUBLIC retro_tetris)
+target_link_libraries(tetris_gui PUBLIC raylib)
+
+# not implemented yet
+# add_executable(tetris_tui ${})
+# add_executable(tetris_server ${})

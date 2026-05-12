@@ -3,7 +3,7 @@
 
 #include "block.h"
 #include "matrix2d.h"
-#include <raylib.h>
+#include "support_color.h"
 #include <stdint.h>
 
 #define COLOR_BIT_RED 0xff000000
@@ -90,6 +90,6 @@ int16_t tetris_block_calculate_dropzone(tetris *);
 /// drop down the tetris down until it can't
 bool tetris_block_drop_down(tetris *);
 /// returns raylib color type from given block kind
-Color tetris_get_color_with_code(tetris_block_kind kind);
+SupportColor tetris_get_color_with_code(tetris_block_kind kind);
 
 #endif

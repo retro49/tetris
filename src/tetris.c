@@ -5,36 +5,34 @@
 #include "safety.h"
 #include "util.h"
 
-#include <raylib.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 /// some little helper functions
-static int32_t raylib_color_to_integer(Color c);
+static int32_t tetris_support_color_to_integer(SupportColor c);
 static bool tetris_row_is_full(const element *row, int16_t len);
 static bool tetris_row_is_empty(const element *row, int16_t len);
 // static bool tetris_block_rotation_matrix_zero(tetris *t);
 
-Color tetris_get_color_with_code(tetris_block_kind kind) {
+SupportColor tetris_get_color_with_code(tetris_block_kind kind) {
   switch (kind) {
   case TETRIS_BLOCK_KIND_O:
-    return RED;
+    return SUPPORT_RED;
   case TETRIS_BLOCK_KIND_W:
-    return GREEN;
+    return SUPPORT_GREEN;
   case TETRIS_BLOCK_KIND_S:
-    return YELLOW;
+    return SUPPORT_YELLOW;
   case TETRIS_BLOCK_KIND_I:
-    return BLUE;
+    return SUPPORT_BLUE;
   case TETRIS_BLOCK_KIND_LL:
-    return PINK;
+    return SUPPORT_PINK;
   case TETRIS_BLOCK_KIND_L:
-    return MAGENTA;
+    return SUPPORT_MAGENTA;
   case TETRIS_BLOCK_KIND_Z:
-    return MAROON;
+    return SUPPORT_MAROON;
   }
 }
 
@@ -330,7 +328,7 @@ bool tetris_block_apply_to_grid(tetris *t) {
   CHECK_NULL(t->m, return false);
   CHECK_NULL(t->block->mat, return false);
 
-  Color block_color = tetris_get_color_with_code(t->block->kind);
+  SupportColor block_color = tetris_get_color_with_code(t->block->kind);
   for (int16_t i = 0; i < t->block->mat->row; i++) {
     element *block_row = *(t->block->mat->m + i);
     element *grid_row = *(t->m->m + i + t->block->y);
@@ -339,7 +337,7 @@ bool tetris_block_apply_to_grid(tetris *t) {
       element block_element = *(block_row + j);
       if (block_element.occupied) {
         (grid_row + j + t->block->x)->occupied = true;
-        *(color_row + j + t->block->x) = raylib_color_to_integer(block_color);
+        *(color_row + j + t->block->x) = tetris_support_color_to_integer(block_color);
       }
     }
   }
@@ -472,8 +470,6 @@ bool tetris_block_rotate_clockwise(tetris *t) {
       }
     }
   }
-  printf("[+] maximum occupied column: %d\n", last_max_occupied_col);
-
   // if (last_max_occupied_col != -1) {
   //   if ((t->block->x + last_max_occupied_col) >= t->col) {
   //     t->block->x = t->block->x - last_max_occupied_col;
@@ -578,7 +574,7 @@ bool tetris_block_drop_down(tetris *t) {
   return true;
 }
 
-static int32_t raylib_color_to_integer(Color c) {
+static int32_t tetris_support_color_to_integer(SupportColor c) {
   int32_t color = 0;
   color |= c.r;
   color <<= COLOR_BIT_SHIFT_BLUE;

@@ -55,6 +55,8 @@ typedef struct tetris {
 
 /// create new tetris
 tetris *tetris_new(int16_t r, int16_t c);
+/// Free the tetris game context
+void tetris_free(tetris *);
 // TODO: Working on this one
 tetris_state tetris_add_block(tetris *);
 

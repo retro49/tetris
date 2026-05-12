@@ -66,11 +66,9 @@ int gui_start() {
   }
   CloseWindow();
 
-  gui_end();
+  tetris_free(t);
   return TETRIS_CLIENT_GUI_STAT_OK;
 }
-
-int gui_end() { return 0; }
 
 void render_tetris(tetris *t) {
   CHECK_NULL(t, return);

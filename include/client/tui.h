@@ -4,6 +4,5 @@ typedef struct tetris_tui_context {
 } tetris_tui_context;
 
 int tui_start();
-int tui_end();
 
 #endif

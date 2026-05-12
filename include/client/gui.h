@@ -11,7 +11,6 @@ typedef struct tetris_gui_context {
 } tetris_gui_context;
 
 int gui_start();
-int gui_end();
 
 void render_tetris(tetris *t);
 void render_block(tetris *t);

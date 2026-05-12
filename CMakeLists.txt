@@ -5,6 +5,7 @@ project(tetris)
 
 set(TETRIS_SOURCE_DIR src)
 set(TETRIS_INCLUDE_DIR include)
+set(TETRIS_TEST_DIR test)
 
 set(RETRO_TETRIS_LIB_FILES
   ${TETRIS_SOURCE_DIR}/block.c       ${TETRIS_INCLUDE_DIR}/block.h
@@ -24,6 +25,15 @@ add_executable(tetris_gui ${RETRO_TETRIS_GUI})
 target_include_directories(tetris_gui PUBLIC include)
 target_link_libraries(tetris_gui PUBLIC retro_tetris)
 target_link_libraries(tetris_gui PUBLIC raylib)
+
+set(RETRO_TETRIS_TEST_SOURSE_FILE 
+  ${TETRIS_TEST_DIR}/tetris.c
+)
+
+add_executable(tetris_test ${RETRO_TETRIS_TEST_SOURSE_FILE})
+target_include_directories(tetris_test PUBLIC include)
+target_link_libraries(tetris_test PUBLIC retro_tetris)
+add_test(NAME tetris_test COMMAND tetris_test)
 
 # not implemented yet
 # add_executable(tetris_tui ${})

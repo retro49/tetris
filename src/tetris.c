@@ -423,17 +423,7 @@ bool tetris_block_rotate_clockwise(tetris *t) {
   // We need to compare it to the resulting x axis
   int16_t backup_x = t->block->x;
   int16_t last_max_occupied_col = -1;
-  int16_t pre_max_occupied_col  =0;
 
-  for (int16_t i = 0; i < t->block->mat->row; i++) {
-    element *block_element = *(t->block->mat->m + i);
-    for (int16_t j = 0; j < t->block->mat->col; j++) {
-      if ((block_element + j)->occupied) {
-        if (j > last_max_occupied_col)
-          pre_max_occupied_col = j;
-      }
-    }
-  }
   // the tweak goes here...
   for (int16_t i = 0; i < t->block->mat->row; i++) {
     element *block_row = *(t->block->mat->m + i);
@@ -470,11 +460,6 @@ bool tetris_block_rotate_clockwise(tetris *t) {
       }
     }
   }
-  // if (last_max_occupied_col != -1) {
-  //   if ((t->block->x + last_max_occupied_col) >= t->col) {
-  //     t->block->x = t->block->x - last_max_occupied_col;
-  //   }
-  // }
   if (last_max_occupied_col != -1) {
     if ((t->block->x + last_max_occupied_col) >= t->col) {
       t->block->x = t->block->x - last_max_occupied_col;

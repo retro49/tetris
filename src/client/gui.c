@@ -8,12 +8,6 @@
 #include "safety.h"
 #include "tetris.h"
 
-#define GAME_WINDOW_WIDTH 600
-#define GAME_WINDOW_HEIGHT 500
-
-#define TETRIS_GAME_ROW 20
-#define TETRIS_GAME_COL 10
-
 int main(int argc, char **argv) { return gui_start(); }
 
 int gui_start() {

@@ -18,10 +18,6 @@ set(RETRO_TETRIS_GUI_FILES
   ${TETRIS_SOURCE_DIR}/client/gui.c ${TETRIS_INCLUDE_DIR}/client/gui.h
 )
 
-set(RETRO_TETRIS_SERVER_FILES
-  ${TETRIS_SOURCE_DIR}/server/server.c ${TETRIS_INCLUDE_DIR}/server/server.h
-)
-
 add_library(retro_tetris ${RETRO_TETRIS_LIB_FILES})
 target_include_directories(retro_tetris PUBLIC include)
 
@@ -39,10 +35,5 @@ target_include_directories(tetris_test PUBLIC include)
 target_link_libraries(tetris_test PUBLIC retro_tetris)
 add_test(NAME tetris_test COMMAND tetris_test)
 
-add_executable(tetris_server ${RETRO_TETRIS_SERVER_FILES})
-target_include_directories(tetris_server PUBLIC include)
-target_link_libraries(tetris_server PUBLIC retro_tetris)
-
 # not implemented yet
 # add_executable(tetris_tui ${})
-# add_executable(tetris_server ${})
